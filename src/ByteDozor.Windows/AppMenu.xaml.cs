@@ -27,6 +27,7 @@ internal partial class AppMenu : ContextMenu
         Tag = name;
         Status = "Проверка процессов…";
         Limits.IsEnabled = CopyPath.IsEnabled = !string.IsNullOrWhiteSpace(exe);
+        Report.Click += (_, _) => owner.OpenReportFor(name,exe);
         Limits.Click += (_, _) => configure();
         CopyPath.Click += (_, _) =>
         {

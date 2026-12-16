@@ -43,6 +43,7 @@
    </Border>
   </ControlTemplate>
  </ContextMenu.Template>
+ <MenuItem x:Name="Report" Header="Разобрать расход" Tag="&#xE9D2;"/>
  <MenuItem x:Name="Limits" Header="Лимит и правила" Tag="&#xE713;"/>
  <MenuItem x:Name="CopyPath" Header="Копировать путь" Tag="&#xE8C8;"/>
  <Separator Background="{StaticResource Line}" Margin="4,4"/>

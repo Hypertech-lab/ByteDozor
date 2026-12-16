@@ -109,6 +109,7 @@ public partial class MainWindow : Window
     private void OnClose(object? sender,CancelEventArgs e)
     {
         if(!exiting && settings.CloseToTray && tray.Visible && ready) {e.Cancel=true; Hide();return;}
+        live?.Close();
         timer.Stop();
         NetworkChange.NetworkAddressChanged-=NetworkChanged;
         closing.Cancel();
@@ -151,35 +152,42 @@ public partial class MainWindow : Window
             StatusText.ToolTip=StatusText.Text;
             ToggleButton.Content=File.Exists(paths.Pause)?"Запустить":"Остановить";
             GeoText.Text=state?.Geo??"Загрузка базы стран…";
-            HintText.Text=state?.Problem??"Нажмите на строку, чтобы увидеть страны. Для действий нажмите «…».";
+            HintText.Text=state?.Problem??"Нажмите столбец графика, чтобы разобрать расход. Меню программы открывается по «…».";
             HintText.Foreground=state?.Problem==null?(Brush)FindResource("Secondary"):Amber;
             CountText.Text=$"Событий {state?.Events??0:N0}   ·   Ошибок {state?.Errors??0:N0}   ·   Потеряно {state?.Lost??0:N0}";
+            live?.Sample(collecting ? state : null);
             TransferText.Text=stale?"—":$"↓ {Format(state!.Down)}/с    ↑ {Format(state.Up)}/с";
             var now=DateTime.Now;
             var today=DateOnly.FromDateTime(now);
             int period=PeriodBox.SelectedIndex;
             var key=(revision,period,state?.Events??0,today);
-            if(last==key && now.Minute==lastMinute) return;
+            if(!settings.RouteAlerts) { watchRoutes=null; checkRoutesAt=0; }
+            bool check=settings.RouteAlerts && collecting && Environment.TickCount64>=checkRoutesAt;
+            if(last==key && now.Minute==lastMinute && !check) return;
+            var routeStart=watchRoutes?.LastDay is {} seen && seen<=today && seen>=today.AddDays(-30)
+                ? seen : today.AddDays(-30);
             var cycle=Budget.PeriodStart(today,settings.StartDay);
-            DateOnly? start=period switch {0=>today,1=>today.AddDays(-6),2=>new(today.Year,today.Month,1),_=>null};
+            var (start,until)=RangeFor(period,today,cycle);
             var limits=settings.AppLimits.ToArray();
             bool draw=IsVisible && WindowState!=WindowState.Minimized;
             var result=await Task.Run(()=>
             {
-                var rows=draw?paths.Store.Snapshot(start,today,period==0):Array.Empty<TrafficRow>();
+                var rows=draw?paths.Store.Snapshot(start,until,period is 0 or 4):Array.Empty<TrafficRow>();
                 var usage=TrafficStore.GroupApps(rows);
                 var used=paths.Store.ForeignSince(cycle,today);
                 var apps=limits.Select(l=>(l.Key,l.Value,Used:paths.Store.ForeignSince(cycle,today,l.Key))).ToArray();
-                return (rows,usage,used,apps);
+                var observed=check?paths.Store.Snapshot(routeStart,today,false):null;
+                return (rows,usage,used,apps,observed);
             });
             if(closing.IsCancellationRequested || revision!=key.Item1) return;
             var budget=Budget.Calculate(now,settings.StartDay,result.used,settings.Limit);
+            if(result.observed!=null) NotifyRoutes(today,result.observed);
             Notify("*",budget);
             foreach(var entry in result.apps) Notify(entry.Key,Budget.Calculate(now,settings.StartDay,entry.Used,entry.Value));
             if(!draw) {last=null;return;}
             DrawBudget(budget);
             DrawTable(result.rows,result.usage);
-            DrawChart(result.rows,period,today,start);
+            DrawChart(result.rows,period,until,start);
             last=key; lastMinute=now.Minute;
         }
         catch(Exception ex) { HintText.Text=ex.Message; paths.Log("Отображение",ex); }

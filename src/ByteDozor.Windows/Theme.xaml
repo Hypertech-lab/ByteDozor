@@ -127,7 +127,7 @@
  <Style TargetType="ComboBox">
   <Setter Property="Foreground" Value="{StaticResource Primary}"/>
   <Setter Property="FontSize" Value="13"/>
-  <Setter Property="MaxDropDownHeight" Value="280"/>
+  <Setter Property="MaxDropDownHeight" Value="342"/>
   <Setter Property="Template">
    <Setter.Value>
     <ControlTemplate TargetType="ComboBox">
@@ -170,4 +170,46 @@
    </Setter.Value>
   </Setter>
  </Style>
+  <Style TargetType="DataGrid">
+   <Setter Property="Background" Value="{StaticResource Panel}"/>
+   <Setter Property="Foreground" Value="#EDF3FA"/>
+   <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
+   <Setter Property="BorderThickness" Value="1"/>
+   <Setter Property="RowBackground" Value="{StaticResource Panel}"/>
+   <Setter Property="AlternatingRowBackground" Value="#112746"/>
+   <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Line}"/>
+   <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+   <Setter Property="HeadersVisibility" Value="Column"/>
+   <Setter Property="AutoGenerateColumns" Value="False"/>
+   <Setter Property="IsReadOnly" Value="True"/>
+   <Setter Property="CanUserAddRows" Value="False"/>
+   <Setter Property="CanUserDeleteRows" Value="False"/>
+   <Setter Property="SelectionMode" Value="Single"/>
+   <Setter Property="RowHeight" Value="38"/>
+   <Setter Property="ColumnHeaderHeight" Value="40"/>
+   <Setter Property="FontSize" Value="13"/>
+  </Style>
+  <Style TargetType="DataGridColumnHeader">
+   <Setter Property="Background" Value="#153053"/>
+   <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
+   <Setter Property="Padding" Value="8,0"/>
+   <Setter Property="FontWeight" Value="SemiBold"/>
+   <Setter Property="BorderBrush" Value="#284764"/>
+   <Setter Property="BorderThickness" Value="0,0,0,1"/>
+  </Style>
+  <Style TargetType="DataGridCell">
+   <Setter Property="Padding" Value="8,0"/>
+   <Setter Property="BorderThickness" Value="0"/>
+   <Setter Property="VerticalContentAlignment" Value="Center"/>
+   <Setter Property="Template">
+    <Setter.Value><ControlTemplate TargetType="DataGridCell">
+     <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+      <ContentPresenter VerticalAlignment="Center"/>
+     </Border>
+    </ControlTemplate></Setter.Value>
+   </Setter>
+   <Style.Triggers>
+    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#085269"/><Setter Property="Foreground" Value="#FFFFFF"/></Trigger>
+   </Style.Triggers>
+  </Style>
 </ResourceDictionary>

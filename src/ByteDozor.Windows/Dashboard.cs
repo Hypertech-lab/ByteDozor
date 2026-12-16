@@ -24,8 +24,10 @@ public partial class MainWindow
     private void DrawChart(TrafficRow[] rows,int period,DateOnly today,DateOnly? since)
     {
         var foreign=rows.Where(r=>r.Zone==TrafficZone.Foreign).ToArray();
-        bool hours=period==0;
+        bool hours=period is 0 or 4;
         var first=since??rows.Select(r=>r.Day).DefaultIfEmpty(today).Min();
+        displayed=new(first,today);
+        ReportButton.IsEnabled=true;
         int days=today.DayNumber-first.DayNumber+1;
         int step=(days+39)/40;
         long[] values=new long[hours?24:(days+step-1)/step];
@@ -50,8 +52,60 @@ public partial class MainWindow
             var label=hours?$"{j:00}:00":step==1?$"{day:dd.MM}":$"{day:dd.MM} — {end:dd.MM}";
             var bar=new Border{Background=fill,VerticalAlignment=VerticalAlignment.Bottom,Height=Math.Max(2,76d*values[i]/max),
                 CornerRadius=new CornerRadius(3,3,0,0),Opacity=values[i]>0?1:.25,Margin=new Thickness(2,0,2,0)};
-            Bars.Children.Add(new Border{Child=bar,Background=Brushes.Transparent,ToolTip=$"{label}  ·  {Format(values[i])}"});
+            var slice=new TimeSlice(day,end,hours?i:-1);
+            var button=new Button{Content=bar,Margin=new Thickness(0),Padding=new Thickness(0),
+                Style=(Style)FindResource("ChartPoint"),IsEnabled=values[i]>0,
+                ToolTip=$"{label}  ·  {Format(values[i])}   ·   Разобрать расход"};
+            System.Windows.Automation.AutomationProperties.SetName(button,button.ToolTip.ToString());
+            button.Click+=(_,_)=>OpenReport(slice);
+            Bars.Children.Add(button);
         }
+    }
+    private TimeSlice? displayed;
+    private bool loadingReport;
+    internal static (DateOnly? Start,DateOnly End) RangeFor(int period,DateOnly today,DateOnly cycle)
+    {
+        var month=new DateOnly(today.Year,today.Month,1);
+        return period switch
+        {
+            0=>(today,today),1=>(today.AddDays(-6),today),2=>(month,today),
+            4=>(today.AddDays(-1),today.AddDays(-1)),5=>(today.AddDays(-29),today),
+            6=>(month.AddMonths(-1),month.AddDays(-1)),7=>(cycle,today),_=>(null,today)
+        };
+    }
+    private void Report_Click(object sender,RoutedEventArgs e)
+    {
+        if(displayed is {} range) OpenReport(range);
+    }
+    internal void OpenReportFor(string name,string exe)
+    {
+        if(displayed is {} range) OpenReport(range,name,exe);
+    }
+    private async void OpenReport(TimeSlice range,string? name=null,string? exe=null)
+    {
+        if(!ready || loadingReport) return;
+        loadingReport=true;
+        try
+        {
+            var now=DateTime.Now;
+            var today=DateOnly.FromDateTime(now);
+            var prefs=settings;
+            var cycle=Budget.PeriodStart(today,prefs.StartDay);
+            var data=await Task.Run(()=>
+            {
+                var rows=paths.Store.Snapshot(range.Previous.From,range.To,range.Hour>=0);
+                if(name!=null) rows=rows.Where(r=>r.App.Equals(name,StringComparison.OrdinalIgnoreCase)
+                    && r.Exe.Equals(exe,StringComparison.OrdinalIgnoreCase)).ToArray();
+                var usage=TrafficStore.GroupApps(paths.Store.Snapshot(cycle,today,false));
+                var budget=Budget.Calculate(now,prefs.StartDay,usage.Sum(a=>a.Foreign),prefs.Limit);
+                return (analysis:TrafficAnalysis.Create(rows,range),usage,budget);
+            });
+            if(closing.IsCancellationRequested || !IsVisible) return;
+            var dialog=new ReportWindow(data.analysis,data.usage,data.budget,today,name){Owner=this};
+            if(dialog.ShowDialog()==true) Configure(dialog.ConfigurePath);
+        }
+        catch(Exception ex){Error("Разбор расхода",ex);}
+        finally {loadingReport=false;}
     }
     private void Settings_Click(object sender,RoutedEventArgs e)=>Configure(null);
     private void App_Click(object sender,RoutedEventArgs e)=>Configure((AppGrid.SelectedItem as AppView)?.Exe);

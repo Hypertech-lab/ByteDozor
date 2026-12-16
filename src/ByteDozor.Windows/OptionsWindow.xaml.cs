@@ -21,6 +21,7 @@ internal partial class OptionsWindow : Window
         Individual.Visibility=app!=null?Visibility.Visible:Visibility.Collapsed;
         StartBox.Text=current.StartDay.ToString();
         ToTray.IsChecked=current.CloseToTray;
+        RouteAlerts.IsChecked=current.RouteAlerts;
         ShowPublicIp.IsChecked=current.ShowPublicIp;
         Location.Text=app??paths.Root;
         if(app!=null)
@@ -43,6 +44,7 @@ internal partial class OptionsWindow : Window
             Value.Limit=gb;
             Value.StartDay=day;
             Value.CloseToTray=ToTray.IsChecked==true;
+            Value.RouteAlerts=RouteAlerts.IsChecked==true;
             Value.ShowPublicIp=ShowPublicIp.IsChecked==true;
         }
         else

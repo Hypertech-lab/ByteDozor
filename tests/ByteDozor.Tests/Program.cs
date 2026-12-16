@@ -100,6 +100,29 @@ try
     foreach(int threshold in new[]{50,80,90,100})
         Check(Budget.Calculate(DateTime.Now,1,threshold*10000000L,1).Threshold==threshold,"threshold "+threshold);
     Check(Budget.Calculate(DateTime.Now,1,10000000,0).Threshold==0,"limit disabled");
+    var slice=new TimeSlice(new(2026,1,1),new(2026,1,1),8);
+    Check(slice.Previous.From==new DateOnly(2025,12,31) && slice.Previous.Hour==8,"same hour across year boundary");
+    TrafficRow[] activity=[
+        new(slice.From,"Player","DE",TrafficZone.Foreign,31,69,8,"A"),
+        new(slice.From,"player","DE",TrafficZone.Foreign,1,9,8,"a"),
+        new(slice.From,"Player","DE",TrafficZone.Foreign,19,1,8,"B"),
+        new(slice.From,"Player","DE",TrafficZone.Foreign,101,0,9,"A"),
+        new(slice.From,"Legacy","US",TrafficZone.Foreign,500,0),
+        new(slice.Previous.From,"Player","DE",TrafficZone.Foreign,20,3,8,"A"),
+        new(slice.Previous.From,"Other","FI",TrafficZone.Foreign,100,0,8,"B")];
+    var analysis=TrafficAnalysis.Create(activity,slice);
+    Check(analysis.Routes.Length==3 && analysis.Routes[0] is {Sent:32,Received:78,Delta:87},"hourly comparison, case and executable separation");
+    Check(analysis.Routes.Last().Delta==-100,"include discontinued routes");
+    Check(analysis.Routes.Sum(x=>x.Total)==130,"hour omits unknown times and other hours");
+    Check(TrafficAnalysis.Create(activity,slice with {Hour=-1}).Routes.Sum(x=>x.Total)==731,"full day includes migrated traffic");
+    Check(TrafficAnalysis.Create([],slice) is {RecordedDays:0,PreviousDays:0},"no invented baseline");
+    var bill=new Budget(slice.From,slice.From.AddDays(9),400,900,1000);
+    var plan=SavingsPlan.Estimate(bill,slice.From,200,50);
+    Check(plan is {Savings:150,Forecast:850,Remaining:500,DailyAllowance:50,OverLimit:0},"savings apply to future bytes only");
+    Check(SavingsPlan.Estimate(bill,bill.End,500,120) is {Forecast:400,DailyAllowance:500},"no saving past traffic, last day");
+    Check(SavingsPlan.Estimate(bill with {Limit=300},bill.End,400,100) is {OverLimit:100,Remaining:0},"already over budget");
+    Check(SavingsPlan.Estimate(bill with {Limit=0},bill.End,400,0).OverLimit==0,"unlimited scenario");
+    Check(SavingsPlan.Estimate(bill with {Used=0,Forecast=0},bill.End,0,75).Savings==0,"empty scenario");
     var ranges=GeoDatabase.Read(new StringReader("8.0.0.0,8.0.0.3,US\n8.0.0.4,8.0.0.5,GB\n8.0.0.6,8.0.0.6,RU\n8.0.0.7,8.0.0.7,DE\n10.0.0.0,10.255.255.255,US\n2001:db9::,2001:db9::ff,DE"));
     Check(ranges.ForeignRanges().SequenceEqual(new[]{"8.0.0.0-8.0.0.5","8.0.0.7","2001:db9::-2001:db9::ff"}),"rule plan excludes Russia and LAN");
     if(args.Length>0)

@@ -51,20 +51,21 @@ internal sealed record PublicIp(IPAddress Address, string Country)
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
     private static extern int GetGeoInfo(int id, int type, StringBuilder data, int length, int language);
 
-    public string CountryName
+    public string CountryName => PlaceName(Country);
+    internal static string PlaceName(string code)
     {
-        get
+        if (code == "GB") return "Великобритания";
+        if (code == "LAN") return "Локальная сеть";
+        if (code == "??") return "Не определена";
+        if (code.Length == 0) return "Страна неизвестна";
+        try
         {
-            if (Country.Length == 0) return "Страна неизвестна";
-            try
-            {
-                var region = new RegionInfo(Country);
-                var text = new StringBuilder(128);
-                const int FriendlyName = 8, Russian = 0x0419;
-                return GetGeoInfo(region.GeoId, FriendlyName, text, text.Capacity, Russian) > 1
-                    ? text.ToString() : Country;
-            }
-            catch (ArgumentException) { return Country; }
+            var region = new RegionInfo(code);
+            var text = new StringBuilder(128);
+            const int FriendlyName = 8, Russian = 0x0419;
+            return GetGeoInfo(region.GeoId, FriendlyName, text, text.Capacity, Russian) > 1
+                ? text.ToString() : code;
         }
+        catch (ArgumentException) { return code; }
     }
 }

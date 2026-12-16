@@ -66,14 +66,14 @@ internal sealed class EtwCollector(TrafficStore store, Action<string, Exception>
                 var k = current.Source.Kernel;
                 k.ProcessStart += e => processes.Remove(e.ProcessID);
                 k.ProcessStop += e => processes.Remove(e.ProcessID);
-                k.TcpIpSend += e => Record(e, true, e.size, e.saddr, e.daddr);
-                k.TcpIpRecv += e => Record(e, false, e.size, e.saddr, e.daddr);
-                k.TcpIpSendIPV6 += e => Record(e, true, e.size, e.saddr, e.daddr);
-                k.TcpIpRecvIPV6 += e => Record(e, false, e.size, e.saddr, e.daddr);
-                k.UdpIpSend += e => Record(e, true, e.size, e.saddr, e.daddr);
-                k.UdpIpRecv += e => Record(e, false, e.size, e.saddr, e.daddr);
-                k.UdpIpSendIPV6 += e => Record(e, true, e.size, e.saddr, e.daddr);
-                k.UdpIpRecvIPV6 += e => Record(e, false, e.size, e.saddr, e.daddr);
+                k.TcpIpSend += e => Record(e, true, e.size, e.saddr, e.daddr, e.sport, e.dport, "TCP");
+                k.TcpIpRecv += e => Record(e, false, e.size, e.saddr, e.daddr, e.sport, e.dport, "TCP");
+                k.TcpIpSendIPV6 += e => Record(e, true, e.size, e.saddr, e.daddr, e.sport, e.dport, "TCP");
+                k.TcpIpRecvIPV6 += e => Record(e, false, e.size, e.saddr, e.daddr, e.sport, e.dport, "TCP");
+                k.UdpIpSend += e => Record(e, true, e.size, e.saddr, e.daddr, e.sport, e.dport, "UDP");
+                k.UdpIpRecv += e => Record(e, false, e.size, e.saddr, e.daddr, e.sport, e.dport, "UDP");
+                k.UdpIpSendIPV6 += e => Record(e, true, e.size, e.saddr, e.daddr, e.sport, e.dport, "UDP");
+                k.UdpIpRecvIPV6 += e => Record(e, false, e.size, e.saddr, e.daddr, e.sport, e.dport, "UDP");
                 session = current;
                 status = "Сбор трафика";
             }
@@ -98,19 +98,29 @@ internal sealed class EtwCollector(TrafficStore store, Action<string, Exception>
         }
     }
 
-    private void Record(TraceEvent ev, bool outgoing, int bytes, IPAddress source, IPAddress destination)
+    internal volatile LiveBuffer? Live;
+    private void Record(TraceEvent ev, bool outgoing, int bytes, IPAddress source, IPAddress destination,
+        int sourcePort,int destinationPort,string protocol)
     {
         if (bytes <= 0) return;
         try
         {
             RefreshInterfaces();
-            var remote = Remote(interfaces,Normalize(source),Normalize(destination));
+            source=Normalize(source);
+            destination=Normalize(destination);
+            var remote = Remote(interfaces,source,destination);
             var geo = Volatile.Read(ref database).Lookup(remote);
             var (name,exe,_) = GetProcess(ev.ProcessID);
             var time = ev.TimeStamp.ToLocalTime();
             store.Add(DateOnly.FromDateTime(time),name,geo,outgoing,bytes,time.Hour,exe);
             if (outgoing) Interlocked.Add(ref sent,bytes); else Interlocked.Add(ref received,bytes);
             Interlocked.Increment(ref accepted);
+            if(Live is {} live)
+            {
+                int port=remote==null || IPAddress.IsLoopback(remote)?0:
+                    remote.Equals(source)?sourcePort:destinationPort;
+                live.Add(new(name,exe,remote,port,protocol,geo),outgoing,bytes);
+            }
         }
         catch(Exception ex)
         {

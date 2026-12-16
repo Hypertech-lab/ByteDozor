@@ -9,6 +9,7 @@ internal sealed class Preferences
     public decimal Limit { get; set; }
     public int StartDay { get; set; } = 1;
     public bool CloseToTray { get; set; }
+    public bool RouteAlerts { get; set; }
     public bool ShowPublicIp { get; set; } = true;
     public Dictionary<string,decimal> AppLimits { get; set; } = new();
     public Dictionary<string,string> Alerts { get; set; } = new();
@@ -83,6 +84,7 @@ internal sealed class MonitorEngine(Paths paths, bool service) : IDisposable
     private readonly CancellationTokenSource stop = new();
     private readonly EtwCollector collector = new(paths.Store,paths.Log);
     private Task? worker;
+    public void Watch(LiveBuffer? buffer) => collector.Live=buffer;
     public volatile MonitorState? Latest;
     public void Start() => worker ??= Task.Run(Work);
     private async Task Work()

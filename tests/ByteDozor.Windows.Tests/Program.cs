@@ -62,6 +62,33 @@ internal static class Program
                 catch(InvalidDataException) { }
             }
             Console.WriteLine("PASS: missing, malformed and local addresses refused");
+            var watchRoutes=new RouteWatch();
+            var known=new TrafficRow(day.AddDays(-30),"Browser","DE",TrafficZone.Foreign,20,80,1,"a");
+            var first=known with{Day=day,Country="FI"};
+            if(watchRoutes.Observe(day,[known]).Length!=0 ||
+               watchRoutes.Observe(day,[known with{Day=day,Exe="A"},first,first,first with{Zone=TrafficZone.Local,Country="LAN"}]).Length!=1 ||
+               watchRoutes.Observe(day,[first]).Length!=0 ||
+               watchRoutes.Observe(day.AddDays(31),[first with{Day=day.AddDays(31)}]).Length!=1)
+                throw new Exception("route alerts");
+            Console.WriteLine("PASS: silent baseline, new destinations, expiry and duplicate suppression");
+            var buffer=new LiveBuffer();
+            var key=new EndpointKey("A","a",remote,443,"TCP",new(TrafficZone.Foreign,"DE"));
+            Parallel.For(0,10000,n=>buffer.Add(key,n%2==0,42));
+            if(buffer.Drain()[key]!=new Flow(210000,210000) || buffer.Drain().Count!=0)
+                throw new Exception("live counters");
+            Console.WriteLine("PASS: parallel traffic totals and atomic drain");
+            for(int n=0;n<5000;n++) buffer.Add(key with{Port=n},true,30);
+            var frame=buffer.Drain();
+            if(frame.Count>LiveBuffer.Capacity+1 || frame.Sum(x=>x.Value.Total)!=150000)
+                throw new Exception("live cap");
+            Console.WriteLine("PASS: live buffer bounded without losing totals");
+            var march=new DateOnly(2028,3,1);
+            if(MainWindow.RangeFor(6,march,march)!=(march.AddMonths(-1),march.AddDays(-1)) ||
+                MainWindow.RangeFor(5,march,march)!=(march.AddDays(-29),march) ||
+                MainWindow.RangeFor(4,march,march)!=(march.AddDays(-1),march.AddDays(-1)) ||
+                MainWindow.RangeFor(7,day,day.AddDays(-5))!=(day.AddDays(-5),day))
+                throw new Exception("report presets");
+            Console.WriteLine("PASS: yesterday, leap month, 30 days and billing cycle");
             if(args.Contains("--ip-live"))
             {
                 var live=PublicIp.GetAsync(CancellationToken.None).GetAwaiter().GetResult();
@@ -111,11 +138,57 @@ internal static class Program
                 Console.WriteLine("PASS: animated eye glints and fade");
                 w.PeriodBox.ApplyTemplate();
                 if(w.PeriodBox.Template.FindName("DropPanel",w.PeriodBox) is not System.Windows.Controls.Border ||
-                   w.PeriodBox.Items.Count!=4 || w.PeriodBox.SelectedIndex!=2)
+                   w.PeriodBox.Items.Count!=8 || w.PeriodBox.SelectedIndex!=2)
                     throw new Exception("Period template");
                 w.PeriodBox.SelectedIndex=0;
                 if(w.PeriodBox.Text!="Сегодня") throw new Exception("Period selection");
                 Console.WriteLine("PASS: custom period selector and selection");
+                var history=new[]{first,first with{Day=day.AddDays(-1),Received=40}};
+                var report=new ReportWindow(TrafficAnalysis.Create(history,new(day,day)),
+                    TrafficStore.GroupApps([first]),new Budget(day,day.AddDays(9),100,150,200),day);
+                if(report.Routes.Items.Count!=1 || !report.Prediction.Text.Contains("150 Б") ||
+                   !report.Change.Text.Contains("+40")) throw new Exception("report values");
+                report.Reduction.SelectedIndex=3;
+                if(!report.Prediction.Text.Contains("100 Б") || report.ConfigurePath!="a") throw new Exception("report what if");
+                report.NewOnly.IsChecked=true;
+                if(report.Routes.Items.Count!=0) throw new Exception("new route filter");
+                report.NewOnly.IsChecked=false;
+                report.Search.Text="ZZZ";
+                if(report.Routes.Items.Count!=0 || report.Reduction.IsEnabled) throw new Exception("report filter");
+                report.Search.Text="fi";
+                if(report.Routes.Items.Count!=1) throw new Exception("country search");
+                Console.WriteLine("PASS: analysis UI, forecast, route and country filters");
+                var live=new LiveWindow(false);
+                var tick=Environment.TickCount64;
+                live.Buffer.Add(key,true,2000);
+                live.Buffer.Add(key with{Port=80,Geo=GeoResult.Local},false,1000);
+                var sample=new MonitorState(DateTime.UtcNow,"Сбор трафика",2,0,0,1000,500,"",null);
+                live.Sample(sample,tick+2000);
+                if(live.Activity.Items.Count!=1 || !live.Meter.Text.Contains("3,00")) throw new Exception("app totals");
+                live.Activity.SelectedIndex=0;
+                if(!live.Peak.Text.StartsWith("A   ·") || live.All.Visibility!=Visibility.Visible) throw new Exception("per app focus");
+                Press(live.All);
+                if(live.All.Visibility!=Visibility.Collapsed) throw new Exception("clear graph filter");
+                Console.WriteLine("PASS: per-app graph and return to overall rates");
+                live.Mode.SelectedIndex=1;
+                if(live.Activity.Items.Count!=2) throw new Exception("endpoints");
+                live.Foreign.IsChecked=true;
+                if(live.Activity.Items.Count!=1) throw new Exception("foreign");
+                live.Query.Text="80";
+                if(live.Activity.Items.Count!=0) throw new Exception("port");
+                live.Query.Text="";
+                live.Sample(sample,tick+4000);
+                if(live.Download.Points.Count!=2) throw new Exception("chart");
+                live.Sample(sample,tick+66000);
+                if(live.Download.Points.Count!=1) throw new Exception("chart window");
+                Console.WriteLine("PASS: live grouping, port and zone filters, 60 second chart");
+                void Press(System.Windows.Controls.Button b)=>b.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Button.ClickEvent));
+                Press(live.Mini);
+                if(!live.Topmost || live.Activity.Visibility!=Visibility.Collapsed) throw new Exception("mini");
+                Press(live.Mini); Press(live.Reset);
+                if(live.Topmost || live.Activity.Items.Count!=0 || live.Download.Points.Count!=0) throw new Exception("reset");
+                if(new LiveWindow(true).Tools.Visibility!=Visibility.Collapsed) throw new Exception("service");
+                Console.WriteLine("PASS: compact mode, reset and service display");
                 CheckProcessMenu(w);
                 if(OperatingSystem.IsWindowsVersionAtLeast(10,0,22000) && !SystemParameters.HighContrast)
                 {

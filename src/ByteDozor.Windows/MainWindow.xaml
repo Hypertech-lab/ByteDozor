@@ -39,6 +39,20 @@
     </DrawingGroup>
    </DrawingImage.Drawing>
   </DrawingImage>
+  <Style x:Key="ChartPoint" TargetType="Button">
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+      <Border x:Name="Hit" Background="Transparent" CornerRadius="4"><ContentPresenter/></Border>
+      <ControlTemplate.Triggers>
+       <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Hit" Property="Background" Value="#254466"/></Trigger>
+       <Trigger Property="IsKeyboardFocused" Value="True"><Setter TargetName="Hit" Property="Background" Value="#286469"/></Trigger>
+      </ControlTemplate.Triggers>
+     </ControlTemplate>
+    </Setter.Value>
+   </Setter>
+  </Style>
   <local:BytesConverter x:Key="Bytes"/>
   <Style TargetType="TextBlock">
    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
@@ -60,48 +74,6 @@
    <Setter Property="FontWeight" Value="SemiBold"/>
    <Setter Property="Margin" Value="0,10,0,0"/>
   </Style>
-  <Style TargetType="DataGrid">
-   <Setter Property="Background" Value="{StaticResource Panel}"/>
-   <Setter Property="Foreground" Value="#EDF3FA"/>
-   <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
-   <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="RowBackground" Value="{StaticResource Panel}"/>
-   <Setter Property="AlternatingRowBackground" Value="#112746"/>
-   <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Line}"/>
-   <Setter Property="GridLinesVisibility" Value="Horizontal"/>
-   <Setter Property="HeadersVisibility" Value="Column"/>
-   <Setter Property="AutoGenerateColumns" Value="False"/>
-   <Setter Property="IsReadOnly" Value="True"/>
-   <Setter Property="CanUserAddRows" Value="False"/>
-   <Setter Property="CanUserDeleteRows" Value="False"/>
-   <Setter Property="SelectionMode" Value="Single"/>
-   <Setter Property="RowHeight" Value="38"/>
-   <Setter Property="ColumnHeaderHeight" Value="40"/>
-   <Setter Property="FontSize" Value="13"/>
-  </Style>
-  <Style TargetType="DataGridColumnHeader">
-   <Setter Property="Background" Value="#153053"/>
-   <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
-   <Setter Property="Padding" Value="8,0"/>
-   <Setter Property="FontWeight" Value="SemiBold"/>
-   <Setter Property="BorderBrush" Value="#284764"/>
-   <Setter Property="BorderThickness" Value="0,0,0,1"/>
-  </Style>
-  <Style TargetType="DataGridCell">
-   <Setter Property="Padding" Value="8,0"/>
-   <Setter Property="BorderThickness" Value="0"/>
-   <Setter Property="VerticalContentAlignment" Value="Center"/>
-   <Setter Property="Template">
-    <Setter.Value><ControlTemplate TargetType="DataGridCell">
-     <Border Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
-      <ContentPresenter VerticalAlignment="Center"/>
-     </Border>
-    </ControlTemplate></Setter.Value>
-   </Setter>
-   <Style.Triggers>
-    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#085269"/><Setter Property="Foreground" Value="#FFFFFF"/></Trigger>
-   </Style.Triggers>
-  </Style>
   </ResourceDictionary>
  </Window.Resources>
 <Grid x:Name="Dashboard" Margin="22,18">
@@ -111,6 +83,7 @@
     </Grid.RowDefinitions>
     <DockPanel x:Name="TopBar" Margin="0,0,0,16">
      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+      <Button x:Name="LiveButton" Content="В эфире" Click="Live_Click" Foreground="{StaticResource Cyan}" ToolTip="Скорость приложений, активные адреса и мини-график"/>
       <Button x:Name="ToggleButton" Content="Запустить" Style="{StaticResource ActionButton}" Click="Toggle_Click"/>
       <Button x:Name="CheckButton" Content="Проверить" Foreground="{StaticResource Mint}" IsEnabled="False" Click="Check_Click" ToolTip="Проверить счётчик и базу стран на этом компьютере"/>
       <Button Content="Настройки" Click="Settings_Click"/>
@@ -179,10 +152,11 @@
       <Grid>
        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
        <DockPanel>
-        <TextBlock DockPanel.Dock="Right" x:Name="TransferText" Foreground="{StaticResource Mint}" FontSize="13"/>
-        <TextBlock x:Name="ChartTitle" Text="Зарубежный трафик" FontWeight="SemiBold" FontSize="15"/>
+        <Button DockPanel.Dock="Left" IsEnabled="False" x:Name="ReportButton" Content="Разбор" Foreground="{StaticResource Mint}" Click="Report_Click" Padding="9,3" Margin="0,0,10,0" ToolTip="Сравнить периоды и рассчитать экономию"/>
+        <TextBlock DockPanel.Dock="Right" VerticalAlignment="Center" x:Name="TransferText" Foreground="{StaticResource Mint}" FontSize="13"/>
+        <TextBlock x:Name="ChartTitle" VerticalAlignment="Center" Text="Зарубежный трафик" FontWeight="SemiBold" FontSize="15"/>
        </DockPanel>
-       <UniformGrid Grid.Row="1" Margin="0,10,0,6" x:Name="Bars" Rows="1" Height="76"/>
+       <UniformGrid Grid.Row="1" Margin="0,5,0,6" x:Name="Bars" Rows="1" Height="76"/>
        <DockPanel Grid.Row="2">
         <TextBlock x:Name="ChartEnd" DockPanel.Dock="Right" Foreground="{StaticResource Secondary}"/>
         <TextBlock x:Name="ChartStart" Foreground="{StaticResource Secondary}"/>
@@ -212,6 +186,10 @@
      <ComboBoxItem Content="7 дней"/>
      <ComboBoxItem Content="Этот месяц"/>
      <ComboBoxItem Content="Вся история"/>
+     <ComboBoxItem Content="Вчера"/>
+     <ComboBoxItem Content="30 дней"/>
+     <ComboBoxItem Content="Прошлый месяц"/>
+     <ComboBoxItem Content="По лимиту"/>
     </ComboBox>
     <CheckBox x:Name="ForeignOnly" Content="С зарубежным трафиком" Foreground="{StaticResource Primary}" Margin="12,0,0,0"
              VerticalAlignment="Center" Checked="Filters_Changed" Unchecked="Filters_Changed"/>
@@ -278,7 +256,7 @@
      </StackPanel>
      <StackPanel Grid.Column="1" HorizontalAlignment="Right">
       <TextBlock x:Name="CountText" Foreground="{StaticResource Secondary}" HorizontalAlignment="Right"/>
-      <TextBlock Text="БайтДозор 0.2.5" Foreground="{StaticResource Secondary}" HorizontalAlignment="Right"/>
+      <TextBlock Text="БайтДозор 0.3.0" Foreground="{StaticResource Secondary}" HorizontalAlignment="Right"/>
      </StackPanel>
     </Grid>
   </Grid>
