@@ -7,7 +7,7 @@ internal static class AccessRules
 {
     private const string Group="ByteDozor.Outbound.v1";
     private static dynamic Create(string progId)=>Activator.CreateInstance(Type.GetTypeFromProgID(progId,true)!)!;
-    internal static string[] Plan(string geoFile,string path)
+    internal static string[] Plan(string path)
     {
         if(!Path.IsPathFullyQualified(path)) throw new InvalidOperationException("Неизвестен полный путь к программе.");
         var full=Path.GetFullPath(path);
@@ -15,7 +15,7 @@ internal static class AccessRules
            full.StartsWith(@"\\") || full.Contains('%') || full.StartsWith(Environment.GetFolderPath(Environment.SpecialFolder.Windows)+"\\",StringComparison.OrdinalIgnoreCase)
            || full.Equals(Environment.ProcessPath,StringComparison.OrdinalIgnoreCase))
             throw new InvalidOperationException("Выберите локальное приложение вне папки Windows. Ограничение самого БайтДозор отключено.");
-        var ranges=GeoDatabase.Load(geoFile).ForeignRanges().Chunk(160).Select(x=>string.Join(",",x)).ToArray();
+        var ranges=GeoIpService.Database.ForeignRanges().Chunk(160).Select(x=>string.Join(",",x)).ToArray();
         if(ranges.Length is 0 or > 500) throw new InvalidDataException("Проверьте базу стран. Число диапазонов вне допустимых границ.");
         return ranges;
     }

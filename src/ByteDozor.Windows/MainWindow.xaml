@@ -93,9 +93,6 @@
      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
       <Button x:Name="ToggleButton" Content="Запустить" Style="{StaticResource ActionButton}" Click="Toggle_Click"/>
       <Button x:Name="CheckButton" Content="Проверить" Foreground="{StaticResource Mint}" IsEnabled="False" Click="Check_Click" ToolTip="Проверить счётчик и базу стран на этом компьютере"/>
-      <Button x:Name="UpdateButton" Content="Обновить GeoIP" Click="Update_Click"/>
-      <Button x:Name="ImportButton" Content="Импорт" Click="Import_Click"/>
-      <Button Content="CSV" Click="Export_Click"/>
       <Button Content="Настройки" Click="Settings_Click"/>
       <Button Content="В трей" Click="Tray_Click"/>
      </StackPanel>
@@ -196,7 +193,7 @@
   </DockPanel>
   <Grid Grid.Row="4">
    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="270"/></Grid.ColumnDefinitions>
-   <DataGrid x:Name="AppGrid" SelectionChanged="AppGrid_SelectionChanged">
+   <DataGrid x:Name="AppGrid" SelectionChanged="AppGrid_SelectionChanged" ContextMenuOpening="AppGrid_ContextMenuOpening">
     <DataGrid.Columns>
      <DataGridTemplateColumn Header="Приложение" SortMemberPath="App" Width="1.65*" MinWidth="120">
       <DataGridTemplateColumn.CellTemplate>
@@ -213,6 +210,10 @@
            </TextBlock.Style>
           </TextBlock>
          </Grid>
+         <Button DockPanel.Dock="Right" Click="AppMenu_Click" Width="26" Height="26" Padding="0" Margin="3,0,0,0"
+                 FontFamily="Segoe MDL2 Assets" Content="&#xE712;" Background="Transparent" BorderBrush="Transparent"
+                 Foreground="{StaticResource Secondary}" ToolTip="Действия с приложением"
+                 AutomationProperties.Name="{Binding App, StringFormat=Действия с приложением {0}}"/>
          <TextBlock Text="{Binding App}" VerticalAlignment="Center"/>
         </DockPanel>
        </DataTemplate>
@@ -250,7 +251,7 @@
      </StackPanel>
      <StackPanel Grid.Column="1" HorizontalAlignment="Right">
       <TextBlock x:Name="CountText" Foreground="{StaticResource Secondary}" HorizontalAlignment="Right"/>
-      <TextBlock Text="БайтДозор 0.2.2   ·   IP Geolocation by DB-IP.com (CC BY 4.0)" Foreground="{StaticResource Secondary}" HorizontalAlignment="Right"/>
+      <TextBlock Text="БайтДозор 0.2.3" Foreground="{StaticResource Secondary}" HorizontalAlignment="Right"/>
      </StackPanel>
     </Grid>
   </Grid>

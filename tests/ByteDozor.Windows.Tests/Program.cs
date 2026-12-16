@@ -10,6 +10,7 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
+        if(args.Contains("--process-child")) { Thread.Sleep(20000); return 0; }
         var root=Path.Combine(Path.GetTempPath(),"ByteDozor-check-"+Guid.NewGuid());
         Directory.CreateDirectory(root);
         try
@@ -50,21 +51,15 @@ internal static class Program
             Console.WriteLine("PASS: self-check isolates local traffic for the running executable");
             if(args.Contains("--plan"))
             {
-                var geoFile=args[Array.IndexOf(args,"--plan")+1];
-                paths.SeedGeo(geoFile);
-                var geo = new GeoIpService(root);
-                var seed = geo.LoadAsync().GetAwaiter().GetResult();
-                if(seed.Db.Count<100000) throw new Exception("bundled GeoIP database");
-                var invalid=Path.Combine(root,"bad.gz");
-                File.WriteAllText(invalid,"invalid");
-                paths.SeedGeo(invalid);
-                if(new FileInfo(paths.Geo).Length!=new FileInfo(geoFile).Length) throw new Exception("existing GeoIP was replaced");
-                Console.WriteLine("PASS: offline GeoIP first run and update preservation");
-                var imported=new GeoIpService(root).ImportAsync(geoFile,CancellationToken.None).GetAwaiter().GetResult();
-                var batches=AccessRules.Plan(paths.Geo,typeof(Program).Assembly.Location.Replace(".dll",".exe"));
-                if(imported.Db.Count<100000 || batches.Length==0 || batches.Any(b=>b.Length>30000 || b.Contains('*')))
+                var db=GeoIpService.Database;
+                if(db.Count<100000 || db.Lookup(IPAddress.Parse("77.88.8.8")).Zone!=TrafficZone.Russia ||
+                   db.Lookup(IPAddress.Parse("2606:4700:4700::1111")).Zone!=TrafficZone.Foreign)
+                    throw new Exception("Embedded IPv4/IPv6 database");
+                Console.WriteLine($"PASS: embedded countries, {db.Count} ranges");
+                var batches=AccessRules.Plan(Path.ChangeExtension(typeof(Program).Assembly.Location,".exe"));
+                if(batches.Length==0 || batches.Any(b=>b.Length>30000 || b.Contains('*')))
                     throw new Exception("GeoIP rule plan");
-                Console.WriteLine($"PASS: GeoIP import, {batches.Length} firewall batches (preview only)");
+                Console.WriteLine($"PASS: embedded database, {batches.Length} firewall batches (preview only)");
             }
             if(args.Contains("--ui"))
             {
@@ -92,6 +87,7 @@ internal static class Program
                 if(w.Glints.Opacity<0.9) throw new Exception("Logo animation");
                 watch.Remove(w);
                 Console.WriteLine("PASS: logo animation");
+                CheckProcessMenu(w);
                 if(OperatingSystem.IsWindowsVersionAtLeast(10,0,22000) && !SystemParameters.HighContrast)
                 {
                     foreach(var window in new Window[]{w,dialog})
@@ -138,5 +134,63 @@ internal static class Program
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}
         finally {Directory.Delete(root,true);}
+    }
+
+    private static void CheckProcessMenu(MainWindow owner)
+    {
+        var exe=Path.ChangeExtension(typeof(Program).Assembly.Location,".exe");
+        if(ProcessActions.CanInspect("") || ProcessActions.CanInspect(Path.Combine(Environment.SystemDirectory,"svchost.exe")) ||
+           ProcessActions.CanInspect(Path.Combine(AppContext.BaseDirectory,"ByteDozor.exe")))
+            throw new Exception("Unsafe process target");
+        var menu=new AppMenu(owner,"Пример","",()=>{});
+        menu.ApplyTemplate();
+        menu.RefreshTargetsAsync().GetAwaiter().GetResult();
+        if(menu.Terminate.IsEnabled || menu.Limits.IsEnabled || menu.CopyPath.IsEnabled)
+            throw new Exception("Missing executable should disable actions");
+        Console.WriteLine("PASS: menu protects system processes and missing paths");
+
+        System.Diagnostics.Process Child()=>System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe,"--process-child")
+            {UseShellExecute=false,CreateNoWindow=true})!;
+        using var first=Child();
+        using var other=Child();
+        try
+        {
+            ProcessTarget[] targets=[];
+            if(!SpinWait.SpinUntil(()=>
+            {
+                targets=ProcessActions.Find(exe).Where(t=>t.Pid==first.Id || t.Pid==other.Id).ToArray();
+                return targets.Length==2;
+            },TimeSpan.FromSeconds(5))) throw new Exception("Missing test children");
+            var activeMenu=new AppMenu(owner,"Проверка",exe,()=>{});
+            var frame=new System.Windows.Threading.DispatcherFrame();
+            activeMenu.Dispatcher.InvokeAsync(async () =>
+            {
+                try { await activeMenu.RefreshTargetsAsync(); }
+                finally { frame.Continue=false; }
+            });
+            System.Windows.Threading.Dispatcher.PushFrame(frame);
+            if(!activeMenu.Terminate.IsEnabled || !activeMenu.CopyPath.IsEnabled || !activeMenu.Limits.IsEnabled)
+                throw new Exception("Menu did not find the running executable");
+            Console.WriteLine("PASS: active process menu actions enabled");
+            var dialog=new EndProcessWindow(targets);
+            if(dialog.Selected!=null || dialog.EndButton.IsEnabled) throw new Exception("Implicit PID selection");
+            dialog.Instances.SelectedIndex=1;
+            if(dialog.Selected!=targets[1] || !dialog.EndButton.IsEnabled) throw new Exception("PID selection");
+            var target=targets.Single(t=>t.Pid==first.Id);
+            if(new EndProcessWindow([target]).Selected!=target) throw new Exception("Single PID selection");
+            Console.WriteLine("PASS: explicit choice between multiple process instances");
+            if(ProcessActions.End(target with {StartedUtc=target.StartedUtc.AddSeconds(-1)}) ||
+               ProcessActions.End(target with {Exe=Path.Combine(Path.GetTempPath(),Path.GetFileName(exe))}) || first.HasExited)
+                throw new Exception("Mismatched process identity");
+            Console.WriteLine("PASS: stale PID and mismatched executable refused");
+            if(!ProcessActions.End(target) || !first.HasExited || other.HasExited || ProcessActions.End(target))
+                throw new Exception("Process targeting");
+            Console.WriteLine("PASS: termination limited to the selected test child");
+        }
+        finally
+        {
+            foreach(var child in new[]{first,other})
+                if(!child.HasExited) child.Kill();
+        }
     }
 }

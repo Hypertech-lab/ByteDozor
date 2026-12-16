@@ -3,7 +3,6 @@ using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
-using Microsoft.Win32;
 using ByteDozor.Core;
 using Forms=System.Windows.Forms;
 using static ByteDozor.Windows.BytesConverter;
@@ -20,7 +19,7 @@ public partial class MainWindow : Window
     private bool collecting, animating;
     private MonitorEngine? engine;
     private Preferences settings = new();
-    private bool ready, exiting, busy, updating, retry;
+    private bool ready, exiting, busy, retry;
     private TrafficRow[] visibleRows=[];
     private int revision;
     private (int,int,long,DateOnly)? last;
@@ -34,7 +33,7 @@ public partial class MainWindow : Window
         Dashboard.SizeChanged+=(_,_)=>AdaptSpacing();
         MaxHeight = SystemParameters.WorkArea.Height;
         MaxWidth = SystemParameters.WorkArea.Width;
-        ToggleButton.IsEnabled=ImportButton.IsEnabled=UpdateButton.IsEnabled=AppButton.IsEnabled=false;
+        ToggleButton.IsEnabled=AppButton.IsEnabled=false;
         timer.Tick+=async (_,_)=>await RefreshAsync();
         Loaded+=OnLoad;
         IsVisibleChanged+=(_,_)=>UpdateLogo();
@@ -84,22 +83,13 @@ public partial class MainWindow : Window
             menu.Items.Add(paths.ServiceMode?"Закрыть окно":"Выход",null,(_,_)=>{exiting=true;Close();});
             tray.ContextMenuStrip=menu;
             tray.Visible=true;
-            if(!settings.Asked && !File.Exists(paths.Geo))
-            {
-                var consent=MessageBox.Show(this,"Скачать базу стран DB-IP Country Lite? Без неё публичный трафик останется неопределённым, пересчёт невозможен. IP ваших соединений не отправляются. Базу также можно импортировать вручную.",
-                    "Первый запуск БайтДозор",MessageBoxButton.YesNo,MessageBoxImage.Question);
-                settings.Asked=true;
-                Paths.Write(paths.Settings,settings);
-                if(consent==MessageBoxResult.Yes) await ChangeGeo(null);
-            }
-            if(closing.IsCancellationRequested) return;
             if(!paths.ServiceMode)
             {
                 engine=new(paths,false);
                 engine.Start();
             }
             ready=true;
-            CheckButton.IsEnabled=ToggleButton.IsEnabled=ImportButton.IsEnabled=UpdateButton.IsEnabled=true;
+            CheckButton.IsEnabled=ToggleButton.IsEnabled=true;
             timer.Start();
             if(Environment.GetCommandLineArgs().Contains("--tray")) Hide();
             await RefreshAsync();
@@ -136,39 +126,6 @@ public partial class MainWindow : Window
         }
         catch(Exception ex){Error("Смена режима",ex);}
     }
-    private async void Update_Click(object sender,RoutedEventArgs e)
-    {
-        if(MessageBox.Show(this,"Скачать DB-IP Country Lite с официального сервера?","Обновление GeoIP",MessageBoxButton.YesNo)==MessageBoxResult.Yes)
-            await ChangeGeo(null);
-    }
-    private async void Import_Click(object sender,RoutedEventArgs e)
-    {
-        var dialog=new OpenFileDialog {Filter="DB-IP Country Lite (*.csv.gz)|*.csv.gz"};
-        if(dialog.ShowDialog(this)==true) await ChangeGeo(dialog.FileName);
-    }
-    private async Task ChangeGeo(string? file)
-    {
-        if(updating) return;
-        updating=true;
-        UpdateButton.IsEnabled=ImportButton.IsEnabled=false;
-        GeoText.Text="Проверка и установка GeoIP…";
-        try
-        {
-            var service=new GeoIpService(paths.Root);
-            var result=file==null ? await service.DownloadAsync(closing.Token) : await service.ImportAsync(file,closing.Token);
-            GeoText.Text=result.Label;
-        }
-        catch(Exception ex) { Error("Ошибка GeoIP",ex); }
-        finally { updating=false; UpdateButton.IsEnabled=ImportButton.IsEnabled=ready; }
-    }
-    private void Export_Click(object sender,RoutedEventArgs e)
-    {
-        if(!ready || visibleRows.Length==0) { MessageBox.Show(this,"Нет данных для выгрузки."); return; }
-        var dialog=new SaveFileDialog{ Filter="CSV (*.csv)|*.csv",FileName=$"bytedozor-{DateTime.Today:yyyy-MM-dd}.csv" };
-        if(dialog.ShowDialog(this)==true)
-            try { TrafficStore.ExportCsv(dialog.FileName,visibleRows); } catch(Exception ex) { Error("Экспорт",ex); }
-    }
-
     private async void Filters_Changed(object sender,RoutedEventArgs e)
     {
         revision++;
@@ -189,8 +146,8 @@ public partial class MainWindow : Window
             StatusText.Text=(paths.ServiceMode?"Служба  ·  ":"")+(stale?(paths.ServiceMode?"Нет связи со службой":state?.Status??"Инициализация…"):state!.Status);
             StatusText.ToolTip=StatusText.Text;
             ToggleButton.Content=File.Exists(paths.Pause)?"Запустить":"Остановить";
-            if(!updating) GeoText.Text=state?.Geo??"Загрузка GeoIP…";
-            HintText.Text=state?.Problem??"Страна определяется по IP. Данные могут отличаться от счётчика провайдера.";
+            GeoText.Text=state?.Geo??"Загрузка базы стран…";
+            HintText.Text=state?.Problem??"Нажмите на строку, чтобы увидеть страны. Для действий нажмите «…».";
             HintText.Foreground=state?.Problem==null?(Brush)FindResource("Secondary"):Amber;
             CountText.Text=$"Событий {state?.Events??0:N0}   ·   Ошибок {state?.Errors??0:N0}   ·   Потеряно {state?.Lost??0:N0}";
             TransferText.Text=stale?"—":$"↓ {Format(state!.Down)}/с    ↑ {Format(state.Up)}/с";

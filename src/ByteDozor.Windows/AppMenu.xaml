@@ -1,0 +1,50 @@
+<ContextMenu x:Class="ByteDozor.Windows.AppMenu" x:ClassModifier="internal"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+ xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ MinWidth="248" MaxWidth="340" FontFamily="Segoe UI" FontSize="14" HasDropShadow="True">
+ <ContextMenu.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="/ByteDozor;component/Theme.xaml"/>
+   </ResourceDictionary.MergedDictionaries>
+   <Style TargetType="MenuItem">
+    <Setter Property="Foreground" Value="{StaticResource Primary}"/>
+    <Setter Property="Template">
+     <Setter.Value>
+      <ControlTemplate TargetType="MenuItem">
+       <Border x:Name="Body" Background="Transparent" CornerRadius="7" Padding="10,9">
+        <DockPanel>
+         <TextBlock Text="{TemplateBinding Tag}" FontFamily="Segoe MDL2 Assets" Width="28" FontSize="15"
+                    Foreground="{TemplateBinding Foreground}" VerticalAlignment="Center"/>
+         <ContentPresenter ContentSource="Header" VerticalAlignment="Center"/>
+        </DockPanel>
+       </Border>
+       <ControlTemplate.Triggers>
+        <Trigger Property="IsHighlighted" Value="True"><Setter TargetName="Body" Property="Background" Value="#194061"/></Trigger>
+        <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Body" Property="Opacity" Value="0.65"/></Trigger>
+       </ControlTemplate.Triggers>
+      </ControlTemplate>
+     </Setter.Value>
+    </Setter>
+   </Style>
+  </ResourceDictionary>
+ </ContextMenu.Resources>
+ <ContextMenu.Template>
+  <ControlTemplate TargetType="ContextMenu">
+   <Border Background="{StaticResource Panel}" BorderBrush="#345477" BorderThickness="1" Padding="6" CornerRadius="10">
+    <StackPanel>
+     <StackPanel Margin="10,5,10,9">
+      <TextBlock Text="{TemplateBinding Tag}" FontWeight="SemiBold" Foreground="{StaticResource Mint}" TextTrimming="CharacterEllipsis"/>
+      <TextBlock Text="{Binding Status, RelativeSource={RelativeSource TemplatedParent}}" Foreground="{StaticResource Secondary}" FontSize="12" Margin="0,2,0,0"/>
+     </StackPanel>
+     <Border Height="1" Background="{StaticResource Line}" Margin="4,0,4,4"/>
+     <ItemsPresenter/>
+    </StackPanel>
+   </Border>
+  </ControlTemplate>
+ </ContextMenu.Template>
+ <MenuItem x:Name="Limits" Header="Лимит и правила" Tag="&#xE713;"/>
+ <MenuItem x:Name="CopyPath" Header="Копировать путь" Tag="&#xE8C8;"/>
+ <Separator Background="{StaticResource Line}" Margin="4,4"/>
+ <MenuItem x:Name="Terminate" Header="Завершить процесс…" Tag="&#xE71A;" Foreground="#FF988A" IsEnabled="False"/>
+</ContextMenu>

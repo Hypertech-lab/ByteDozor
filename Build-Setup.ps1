@@ -1,5 +1,5 @@
 ﻿[CmdletBinding()]
-param([string]$GeoFile, [string]$Compiler)
+param([string]$Compiler)
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $version=([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
@@ -19,19 +19,12 @@ if((Get-AuthenticodeSignature -LiteralPath $Compiler).Status -ne 'Valid'){throw 
 $payload=Join-Path $out ('payload-'+[guid]::NewGuid().ToString('N').Substring(0,8))
 dotnet publish src\ByteDozor.Windows\ByteDozor.Windows.csproj -c Release -r win-x64 --self-contained true -o $payload -p:DebugType=None -p:DebugSymbols=false --disable-build-servers -m:1
 if($LASTEXITCODE){throw 'Application publish failed'}
-$geo=Join-Path $payload 'GeoIP'
-New-Item -ItemType Directory -Path $geo -Force | Out-Null
-$db=Join-Path $geo 'dbip-country.csv.gz'
-if($GeoFile) {Copy-Item -LiteralPath $GeoFile -Destination $db}
-else {
-    $month=[DateTime]::UtcNow.ToString('yyyy-MM',[CultureInfo]::InvariantCulture)
-    Invoke-WebRequest "https://download.db-ip.com/free/dbip-country-lite-$month.csv.gz" -OutFile $db -UseBasicParsing
-}
+$db=Join-Path $PSScriptRoot 'src\ByteDozor.Windows\Assets\countries.csv.gz'
 dotnet build ByteDozor.slnx -c Release -m:1 --disable-build-servers
 if($LASTEXITCODE){throw 'Test build failed'}
 dotnet tests\ByteDozor.Tests\bin\Release\net10.0\ByteDozor.Tests.dll $db
 if($LASTEXITCODE){throw 'Database validation failed'}
-dotnet tests\ByteDozor.Windows.Tests\bin\Release\net10.0-windows\ByteDozor.Windows.Tests.dll --ui --plan $db
+dotnet tests\ByteDozor.Windows.Tests\bin\Release\net10.0-windows\ByteDozor.Windows.Tests.dll --ui --plan
 if($LASTEXITCODE){throw 'Windows checks failed'}
 $target=$payload
 . "$PSScriptRoot\installer\Copy-Licenses.ps1"

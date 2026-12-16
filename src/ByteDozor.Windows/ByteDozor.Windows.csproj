@@ -13,6 +13,7 @@
   <ItemGroup>
     <Resource Include="Assets\ByteDozor.ico" />
     <Resource Include="Assets\Owl.png" />
+    <EmbeddedResource Include="Assets\countries.csv.gz" LogicalName="ByteDozor.Countries" />
     <ProjectReference Include="../ByteDozor.Core/ByteDozor.Core.csproj" />
     <PackageReference Include="Microsoft.Diagnostics.Tracing.TraceEvent" Version="4.0.0" />
     <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.16" />

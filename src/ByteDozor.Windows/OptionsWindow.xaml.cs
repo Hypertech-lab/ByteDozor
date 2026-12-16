@@ -20,7 +20,6 @@ internal partial class OptionsWindow : Window
         Common.Visibility=app==null?Visibility.Visible:Visibility.Collapsed;
         Individual.Visibility=app!=null?Visibility.Visible:Visibility.Collapsed;
         StartBox.Text=current.StartDay.ToString();
-        AutoGeo.IsChecked=current.AutoGeo;
         ToTray.IsChecked=current.CloseToTray;
         Location.Text=app??paths.Root;
         if(app!=null)
@@ -42,7 +41,6 @@ internal partial class OptionsWindow : Window
         {
             Value.Limit=gb;
             Value.StartDay=day;
-            Value.AutoGeo=AutoGeo.IsChecked==true;
             Value.CloseToTray=ToTray.IsChecked==true;
         }
         else
@@ -79,7 +77,7 @@ internal partial class OptionsWindow : Window
         { Warning.Text="Программа в исключениях. Сначала снимите отметку и сохраните настройки.";return; }
         await Work(async ()=>
         {
-            var batches=await Task.Run(()=>AccessRules.Plan(paths.Geo,app));
+            var batches=await Task.Run(()=>AccessRules.Plan(app));
             var count=batches.Sum(s=>s.Count(c=>c==',')+1);
             RuleText.Text=$"Предпросмотр · {count:N0} диапазонов, {batches.Length} правил";
             if(!Confirm($"Заблокировать исходящие подключения к зарубежным IP?\n{app}\n{RuleText.Text}\n\nБудут заменены только правила БайтДозор для этого EXE. Действие сразу вступит в силу. Возможны перебои в работе программы. Снять правила можно здесь же.")) return;

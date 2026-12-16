@@ -80,7 +80,7 @@ public partial class MainWindow
                 after.Errors==state.Errors && after.Lost==state.Lost && after.Status=="Сбор трафика";
             var traffic=delta>0 ? "Учтён локальный трафик программы: "+BytesConverter.Format(delta)+"." :
                 "Windows не показала тестовый обмен. Включите видео в браузере и проверьте рост счётчика «Всего».";
-            var geo=after.GeoReady ? "База стран загружена." : "Нажмите «Обновить GeoIP», чтобы загрузить базу стран.";
+            var geo=after.GeoReady ? "База стран загружена." : "Не удалось открыть встроенную базу стран. Переустановите БайтДозор.";
             var issue=after.Errors!=state.Errors || after.Lost!=state.Lost ? "\nВо время проверки были ошибки или потери событий." : "";
             if (after.Problem!=null && after.GeoReady) issue+="\n"+after.Problem;
             MessageBox.Show(this,traffic+"\n"+geo+issue+"\n\nПроверка проходит внутри компьютера и не расходует интернет-трафик.",

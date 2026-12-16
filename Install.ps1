@@ -50,7 +50,7 @@ if (!(Test-Path -LiteralPath $data)) {
         $acl.AddAccessRule([Security.AccessControl.FileSystemAccessRule]::new([Security.Principal.SecurityIdentifier]::new($sid),'FullControl','ContainerInherit,ObjectInherit','None','Allow'))
     }
     Set-Acl -LiteralPath $data -AclObject $acl
-    foreach ($file in 'traffic.db','traffic.db-wal','traffic.json','settings.json','dbip-country.csv.gz') {
+    foreach ($file in 'traffic.db','traffic.db-wal','traffic.json','settings.json') {
         $from=Join-Path "$env:LOCALAPPDATA\ByteDozor" $file
         if (Test-Path -LiteralPath $from -PathType Leaf) {Copy-Item -LiteralPath $from -Destination $data}
     }

@@ -20,13 +20,13 @@
    <TextBlock Foreground="{StaticResource Secondary}" Text="0 отключает лимит. Уведомления на 50, 80, 90 и 100%. Достижение лимита не блокирует сеть."/>
    <StackPanel x:Name="Common">
     <DockPanel Margin="0,12"><TextBox DockPanel.Dock="Right" x:Name="StartBox"/><TextBlock Text="День начала периода (1–28)"/></DockPanel>
-    <CheckBox x:Name="AutoGeo" Content="Обновлять DB-IP через интернет раз в 30 дней"/>
     <CheckBox x:Name="ToTray" Content="При закрытии сворачивать окно в трей"/>
+    <TextBlock Text="Встроенная база стран · DB-IP.com Country Lite · CC BY 4.0" Foreground="{StaticResource Secondary}" FontSize="12"/>
     <TextBlock Text="Панель и уведомления работают, пока открыт БайтДозор. При установленной службе учёт продолжается и после выхода." Foreground="{StaticResource Secondary}"/>
    </StackPanel>
    <StackPanel x:Name="Individual">
     <CheckBox x:Name="Allow" Content="Исключить из блокировок БайтДозор"/>
-    <TextBlock Text="Ручное правило действует для этого EXE во всех профилях Windows, в том числе после выхода. Перед применением проверьте путь. После обновления GeoIP примените правило заново." Foreground="{StaticResource Secondary}"/>
+    <TextBlock Text="Ручное правило действует для этого EXE во всех профилях Windows, в том числе после выхода. Перед применением проверьте путь. После обновления программы примените правило заново." Foreground="{StaticResource Secondary}"/>
     <Button x:Name="Apply" Content="Проверить и заблокировать зарубежные подключения…" Click="Block_Click" HorizontalAlignment="Left"/>
    </StackPanel>
    <TextBlock Text="Правила брандмауэра" FontWeight="SemiBold" Margin="0,14,0,4"/>

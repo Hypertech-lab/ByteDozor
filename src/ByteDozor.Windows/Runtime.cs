@@ -8,9 +8,7 @@ internal sealed class Preferences
 {
     public decimal Limit { get; set; }
     public int StartDay { get; set; } = 1;
-    public bool AutoGeo { get; set; }
     public bool CloseToTray { get; set; }
-    public bool Asked { get; set; }
     public Dictionary<string,decimal> AppLimits { get; set; } = new();
     public Dictionary<string,string> Alerts { get; set; } = new();
     public HashSet<string> Exceptions { get; set; } = new();
@@ -24,7 +22,6 @@ internal sealed class Paths
     public static bool InProgramFiles => string.Equals(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory),Installed,StringComparison.OrdinalIgnoreCase);
     public bool ServiceMode => InProgramFiles && File.Exists(Path.Combine(Installed,"service.enabled"));
     public string Root { get; }
-    public string Geo => Path.Combine(Root,"dbip-country.csv.gz");
     public string Pause => Path.Combine(Root,"pause");
     public string Settings => Path.Combine(Root,"settings.json");
     public string State => Path.Combine(Root,"status.json");
@@ -39,7 +36,6 @@ internal sealed class Paths
     }
     public void LoadHistory()
     {
-        SeedGeo(Path.Combine(AppContext.BaseDirectory,"GeoIP","dbip-country.csv.gz"));
         var history = Path.Combine(Root,"traffic.json");
         if (!File.Exists(history) && !File.Exists(Store.Path) && Root == Local)
         {
@@ -51,19 +47,6 @@ internal sealed class Paths
             }
         }
         Store.Load(history);
-    }
-    internal void SeedGeo(string source)
-    {
-        if (File.Exists(Geo) || !File.Exists(source)) return;
-        Directory.CreateDirectory(Root);
-        var temp = Path.Combine(Root,Guid.NewGuid()+".tmp");
-        try
-        {
-            File.Copy(source,temp);
-            try { File.Move(temp,Geo); }
-            catch (IOException) when (File.Exists(Geo)) { }
-        }
-        finally { File.Delete(temp); }
     }
     public static void Write<T>(string file,T data)
     {
@@ -104,20 +87,27 @@ internal sealed class MonitorEngine(Paths paths, bool service) : IDisposable
     private async Task Work()
     {
         var token=stop.Token;
-        var geo=new GeoIpService(paths.Root);
-        DateTime? geoTime=null;
-        string geoLabel="GeoIP не загружена";
+        string geoLabel="База стран недоступна";
         string? geoProblem=null;
+        try
+        {
+            collector.SetGeo(GeoIpService.Database);
+            geoLabel="Встроенная база стран загружена";
+        }
+        catch(Exception ex)
+        {
+            paths.Log("База стран",ex);
+            geoProblem="Не удалось открыть встроенную базу стран. Переустановите БайтДозор.";
+        }
         long sent=0,received=0, tick=Environment.TickCount64, nextTry=0;
-        DateTime nextBackup=DateTime.MinValue, nextAuto=DateTime.MinValue;
-        Task? update=null;
+        DateTime nextBackup=DateTime.MinValue;
         void Publish(string? problem=null)
         {
             var now=Environment.TickCount64;
             var seconds=Math.Max(0.1,(now-tick)/1000d);
             var a=collector.Sent; var b=collector.Received;
             Latest=new(DateTime.UtcNow,collector.Status,collector.Accepted,collector.Errors,collector.Lost,
-                (long)((a-sent)/seconds),(long)((b-received)/seconds),geoLabel,problem??geoProblem,geoTime.HasValue && geoProblem==null);
+                (long)((a-sent)/seconds),(long)((b-received)/seconds),geoLabel,problem??geoProblem,geoProblem==null);
             tick=now; sent=a; received=b;
             if(service) Paths.Write(paths.State,Latest);
         }
@@ -130,33 +120,6 @@ internal sealed class MonitorEngine(Paths paths, bool service) : IDisposable
                 {
                     try
                     {
-                        var version=File.GetLastWriteTimeUtc(paths.Geo);
-                        if (geoTime!=version)
-                        {
-                            geoTime=version;
-                            try
-                            {
-                                var (db,label)=await geo.LoadAsync();
-                                collector.SetGeo(db);
-                                geoLabel=label;
-                                geoProblem=db.Count==0?"Для определения стран установите GeoIP":null;
-                            }
-                            catch(Exception ex) { paths.Log("GeoIP",ex); geoProblem="Ошибка GeoIP. Обновите базу."; }
-                        }
-                        if(DateTime.UtcNow>=nextAuto && update?.IsCompleted!=false)
-                        {
-                            nextAuto=DateTime.UtcNow.AddMinutes(15);
-                            if (version < DateTime.UtcNow.AddDays(-30) && Paths.Read<Preferences>(paths.Settings)?.AutoGeo==true)
-                            {
-                                nextAuto=DateTime.UtcNow.AddHours(12);
-                                update=Task.Run(async () =>
-                                {
-                                    try { await geo.DownloadAsync(token); }
-                                    catch(Exception ex) when (!token.IsCancellationRequested) { paths.Log("Автообновление",ex); }
-                                    catch(OperationCanceledException) {}
-                                });
-                            }
-                        }
                         if(File.Exists(paths.Pause))
                         {
                             if(collector.Running || collector.Status!="Остановлен") collector.Stop();
