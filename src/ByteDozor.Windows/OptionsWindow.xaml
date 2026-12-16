@@ -21,6 +21,7 @@
    <StackPanel x:Name="Common">
     <DockPanel Margin="0,12"><TextBox DockPanel.Dock="Right" x:Name="StartBox"/><TextBlock Text="День начала периода (1–28)"/></DockPanel>
     <CheckBox x:Name="ToTray" Content="При закрытии сворачивать окно в трей"/>
+    <CheckBox x:Name="ShowPublicIp" Content="Показывать внешний IP и страну через api.ipgeo.ru"/>
     <TextBlock Text="Встроенная база стран · DB-IP.com Country Lite · CC BY 4.0" Foreground="{StaticResource Secondary}" FontSize="12"/>
     <TextBlock Text="Панель и уведомления работают, пока открыт БайтДозор. При установленной службе учёт продолжается и после выхода." Foreground="{StaticResource Secondary}"/>
    </StackPanel>

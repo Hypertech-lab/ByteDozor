@@ -30,4 +30,4 @@ $target=$payload
 . "$PSScriptRoot\installer\Copy-Licenses.ps1"
 & $Compiler /Q "/DBuildVersion=$version" "/DPayload=$payload" "$PSScriptRoot\installer\ByteDozor.iss"
 if($LASTEXITCODE){throw 'Installer compilation failed'}
-Get-FileHash -LiteralPath (Join-Path $out 'ByteDozor-Setup.exe') | Format-List Path,Hash
+Get-FileHash -LiteralPath (Join-Path $out "ByteDozor-Setup-$version.exe") | Format-List Path,Hash

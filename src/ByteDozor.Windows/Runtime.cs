@@ -9,6 +9,7 @@ internal sealed class Preferences
     public decimal Limit { get; set; }
     public int StartDay { get; set; } = 1;
     public bool CloseToTray { get; set; }
+    public bool ShowPublicIp { get; set; } = true;
     public Dictionary<string,decimal> AppLimits { get; set; } = new();
     public Dictionary<string,string> Alerts { get; set; } = new();
     public HashSet<string> Exceptions { get; set; } = new();

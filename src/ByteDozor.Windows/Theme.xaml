@@ -95,4 +95,79 @@
  </Style>
  <Style TargetType="CheckBox" BasedOn="{StaticResource Choice}"/>
  <Style TargetType="TextBox" BasedOn="{StaticResource Field}"/>
+ <Style TargetType="ComboBoxItem">
+  <Setter Property="Foreground" Value="{StaticResource Primary}"/>
+  <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  <Setter Property="Cursor" Value="Hand"/>
+  <Setter Property="Template">
+   <Setter.Value>
+    <ControlTemplate TargetType="ComboBoxItem">
+     <Border x:Name="Option" Background="Transparent" CornerRadius="6" Padding="10,8" Margin="0,1">
+      <DockPanel>
+       <Path x:Name="Tick" DockPanel.Dock="Right" Data="M0,5 L4,9 L12,0" Stroke="{StaticResource Mint}"
+             StrokeThickness="1.8" VerticalAlignment="Center" Visibility="Hidden" Margin="8,0,0,0"/>
+       <ContentPresenter VerticalAlignment="Center"/>
+      </DockPanel>
+     </Border>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsHighlighted" Value="True">
+       <Setter TargetName="Option" Property="Background" Value="#1B3D5C"/>
+      </Trigger>
+      <Trigger Property="IsSelected" Value="True">
+       <Setter TargetName="Option" Property="Background" Value="#0B474F"/>
+       <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+       <Setter Property="Foreground" Value="{StaticResource Mint}"/>
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value>
+  </Setter>
+ </Style>
+ <Style TargetType="ComboBox">
+  <Setter Property="Foreground" Value="{StaticResource Primary}"/>
+  <Setter Property="FontSize" Value="13"/>
+  <Setter Property="MaxDropDownHeight" Value="280"/>
+  <Setter Property="Template">
+   <Setter.Value>
+    <ControlTemplate TargetType="ComboBox">
+     <Grid>
+      <Border x:Name="FieldBorder" Background="{StaticResource Panel}" BorderBrush="#335575" BorderThickness="1" CornerRadius="7">
+       <DockPanel Margin="10,0,11,0">
+        <Path x:Name="Arrow" DockPanel.Dock="Right" VerticalAlignment="Center" Data="M0,0 L5,5 L10,0"
+              Stroke="{StaticResource Mint}" StrokeThickness="1.5" RenderTransformOrigin="0.5,0.5"/>
+        <ContentPresenter VerticalAlignment="Center" Content="{TemplateBinding SelectionBoxItem}"
+                          ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+       </DockPanel>
+      </Border>
+      <ToggleButton Focusable="False" ClickMode="Press" Cursor="Hand"
+                    IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+       <ToggleButton.Template>
+        <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
+       </ToggleButton.Template>
+      </ToggleButton>
+      <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True"
+             IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}" Focusable="False">
+       <Border x:Name="DropPanel" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+               MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="9" Background="{StaticResource Panel}"
+               BorderBrush="#345477" BorderThickness="1" Padding="5">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" CanContentScroll="True">
+         <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+        </ScrollViewer>
+       </Border>
+      </Popup>
+     </Grid>
+     <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="FieldBorder" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+      <Trigger Property="IsKeyboardFocusWithin" Value="True"><Setter TargetName="FieldBorder" Property="BorderBrush" Value="{StaticResource Mint}"/></Trigger>
+      <Trigger Property="IsDropDownOpen" Value="True">
+       <Setter TargetName="FieldBorder" Property="BorderBrush" Value="{StaticResource Mint}"/>
+       <Setter TargetName="Arrow" Property="RenderTransform"><Setter.Value><RotateTransform Angle="180"/></Setter.Value></Setter>
+      </Trigger>
+      <Trigger Property="IsEnabled" Value="False"><Setter Property="Opacity" Value="0.5"/></Trigger>
+     </ControlTemplate.Triggers>
+    </ControlTemplate>
+   </Setter.Value>
+  </Setter>
+ </Style>
 </ResourceDictionary>

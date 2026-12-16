@@ -49,6 +49,25 @@ internal static class Program
             if(SelfCheck.LocalBytes(paths.Store,day,@"C:\One\app.exe")!=20)
                 throw new Exception("self-check picked up unrelated traffic");
             Console.WriteLine("PASS: self-check isolates local traffic for the running executable");
+            var ipv4=PublicIp.Parse("""{"ok":true,"ip":"8.8.8.8","country":"us"}""");
+            if(ipv4.Country!="US" || ipv4.Address.ToString()!="8.8.8.8" || string.IsNullOrEmpty(ipv4.CountryName))
+                throw new Exception("IPv4 label");
+            var ipv6=PublicIp.Parse("""{"ok":true,"ip":"2606:4700:4700::1111","country":""}""");
+            if(ipv6.Country.Length!=2 || ipv6.Address.AddressFamily!=AddressFamily.InterNetworkV6)
+                throw new Exception("IPv6 country fallback");
+            Console.WriteLine("PASS: public IPv4 and IPv6, local country fallback");
+            foreach(string response in new[]{"""{"ok":false}""","""{"ok":true,"ip":"bad"}""","""{"ok":true,"ip":"10.1.2.3"}"""})
+            {
+                try { PublicIp.Parse(response); throw new Exception("Accepted invalid IP"); }
+                catch(InvalidDataException) { }
+            }
+            Console.WriteLine("PASS: missing, malformed and local addresses refused");
+            if(args.Contains("--ip-live"))
+            {
+                var live=PublicIp.GetAsync(CancellationToken.None).GetAwaiter().GetResult();
+                if(live.Country.Length!=2 || string.IsNullOrEmpty(live.CountryName)) throw new Exception("Country lookup");
+                Console.WriteLine("PASS: live public IP and country (values withheld)");
+            }
             if(args.Contains("--plan"))
             {
                 var db=GeoIpService.Database;
@@ -84,9 +103,19 @@ internal static class Program
                 var watch=(System.Windows.Media.Animation.Storyboard)w.FindResource("Watch");
                 watch.Begin(w,true);
                 watch.SeekAlignedToLastTick(w,TimeSpan.FromSeconds(1.08),System.Windows.Media.Animation.TimeSeekOrigin.BeginTime);
-                if(w.Glints.Opacity<0.9) throw new Exception("Logo animation");
+                if(w.Glints.Opacity<0.9 || w.LeftSpark.Width<10 || w.RightSpark.Width<10)
+                    throw new Exception("Eye animation");
+                watch.SeekAlignedToLastTick(w,TimeSpan.FromSeconds(2),System.Windows.Media.Animation.TimeSeekOrigin.BeginTime);
+                if(w.Glints.Opacity!=0) throw new Exception("Sparkle did not fade");
                 watch.Remove(w);
-                Console.WriteLine("PASS: logo animation");
+                Console.WriteLine("PASS: animated eye glints and fade");
+                w.PeriodBox.ApplyTemplate();
+                if(w.PeriodBox.Template.FindName("DropPanel",w.PeriodBox) is not System.Windows.Controls.Border ||
+                   w.PeriodBox.Items.Count!=4 || w.PeriodBox.SelectedIndex!=2)
+                    throw new Exception("Period template");
+                w.PeriodBox.SelectedIndex=0;
+                if(w.PeriodBox.Text!="Сегодня") throw new Exception("Period selection");
+                Console.WriteLine("PASS: custom period selector and selection");
                 CheckProcessMenu(w);
                 if(OperatingSystem.IsWindowsVersionAtLeast(10,0,22000) && !SystemParameters.HighContrast)
                 {

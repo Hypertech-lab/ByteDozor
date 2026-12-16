@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.Net.NetworkInformation;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -36,8 +37,8 @@ public partial class MainWindow : Window
         ToggleButton.IsEnabled=AppButton.IsEnabled=false;
         timer.Tick+=async (_,_)=>await RefreshAsync();
         Loaded+=OnLoad;
-        IsVisibleChanged+=(_,_)=>UpdateLogo();
-        StateChanged+=(_,_)=>UpdateLogo();
+        IsVisibleChanged+=(_,_)=>{UpdateLogo(); RefreshConnection();};
+        StateChanged+=(_,_)=>{UpdateLogo(); RefreshConnection();};
         Closing+=OnClose;
     }
     private void AdaptSpacing()
@@ -92,6 +93,8 @@ public partial class MainWindow : Window
             CheckButton.IsEnabled=ToggleButton.IsEnabled=true;
             timer.Start();
             if(Environment.GetCommandLineArgs().Contains("--tray")) Hide();
+            NetworkChange.NetworkAddressChanged+=NetworkChanged;
+            RefreshConnection();
             await RefreshAsync();
         }
         catch(Exception ex) { Error("Запуск",ex); StatusText.Text="Ошибка запуска. Проверьте журнал."; }
@@ -107,6 +110,7 @@ public partial class MainWindow : Window
     {
         if(!exiting && settings.CloseToTray && tray.Visible && ready) {e.Cancel=true; Hide();return;}
         timer.Stop();
+        NetworkChange.NetworkAddressChanged-=NetworkChanged;
         closing.Cancel();
         UpdateLogo();
         tray.Visible=false;
