@@ -38,9 +38,28 @@ internal static class Program
                 Console.WriteLine("PASS: paused background collector and service status");
             }
             File.Delete(paths.Pause);
+            using(var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+                SelfCheck.SendAsync(timeout.Token).GetAwaiter().GetResult();
+            Console.WriteLine("PASS: self-check local TCP and UDP transfer");
+            var day=DateOnly.FromDateTime(DateTime.Now);
+            paths.Store.Add(day,"Example",GeoResult.Local,true,20,1,@"C:\One\app.exe");
+            paths.Store.Add(day,"Example",GeoResult.Local,true,10,1,@"C:\Two\app.exe");
+            paths.Store.Add(day,"Example",GeoResult.Unknown,true,60,1,@"C:\One\app.exe");
+            if(SelfCheck.LocalBytes(paths.Store,day,@"C:\One\app.exe")!=20)
+                throw new Exception("self-check picked up unrelated traffic");
+            Console.WriteLine("PASS: self-check isolates local traffic for the running executable");
             if(args.Contains("--plan"))
             {
                 var geoFile=args[Array.IndexOf(args,"--plan")+1];
+                paths.SeedGeo(geoFile);
+                var geo = new GeoIpService(root);
+                var seed = geo.LoadAsync().GetAwaiter().GetResult();
+                if(seed.Db.Count<100000) throw new Exception("bundled GeoIP database");
+                var invalid=Path.Combine(root,"bad.gz");
+                File.WriteAllText(invalid,"invalid");
+                paths.SeedGeo(invalid);
+                if(new FileInfo(paths.Geo).Length!=new FileInfo(geoFile).Length) throw new Exception("existing GeoIP was replaced");
+                Console.WriteLine("PASS: offline GeoIP first run and update preservation");
                 var imported=new GeoIpService(root).ImportAsync(geoFile,CancellationToken.None).GetAwaiter().GetResult();
                 var batches=AccessRules.Plan(paths.Geo,typeof(Program).Assembly.Location.Replace(".dll",".exe"));
                 if(imported.Db.Count<100000 || batches.Length==0 || batches.Any(b=>b.Length>30000 || b.Contains('*')))

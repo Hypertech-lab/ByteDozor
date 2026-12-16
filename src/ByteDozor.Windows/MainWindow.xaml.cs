@@ -65,7 +65,7 @@ public partial class MainWindow : Window
                 engine.Start();
             }
             ready=true;
-            ToggleButton.IsEnabled=ImportButton.IsEnabled=UpdateButton.IsEnabled=true;
+            CheckButton.IsEnabled=ToggleButton.IsEnabled=ImportButton.IsEnabled=UpdateButton.IsEnabled=true;
             timer.Start();
             if(Environment.GetCommandLineArgs().Contains("--tray")) Hide();
             await RefreshAsync();
@@ -145,7 +145,7 @@ public partial class MainWindow : Window
         busy=true;
         try
         {
-            var state=engine?.Latest ?? (paths.ServiceMode? Paths.Read<MonitorState>(paths.State):null);
+            var state=ReadMonitorState();
             bool stale=state==null || (DateTime.UtcNow-state.Utc).TotalSeconds>15;
             StatusText.Text=(paths.ServiceMode?"Служба  ·  ":"")+(stale?(paths.ServiceMode?"Нет связи со службой":state?.Status??"Инициализация…"):state!.Status);
             StatusText.ToolTip=StatusText.Text;

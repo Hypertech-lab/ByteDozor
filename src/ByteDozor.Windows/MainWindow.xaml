@@ -103,6 +103,7 @@
     <DockPanel Margin="0,0,0,15">
      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
       <Button x:Name="ToggleButton" Content="Запустить" Background="#176A65" BorderBrush="#2E8D82" Click="Toggle_Click"/>
+      <Button x:Name="CheckButton" Content="Проверить" IsEnabled="False" Click="Check_Click" ToolTip="Проверить счётчик и базу стран на этом компьютере"/>
       <Button x:Name="UpdateButton" Content="Обновить GeoIP" Click="Update_Click"/>
       <Button x:Name="ImportButton" Content="Импорт" Click="Import_Click"/>
       <Button Content="CSV" Click="Export_Click"/>
@@ -217,7 +218,7 @@
      </StackPanel>
      <StackPanel Grid.Column="1" HorizontalAlignment="Right">
       <TextBlock x:Name="CountText" Foreground="#9DAFC3" HorizontalAlignment="Right"/>
-      <TextBlock Text="БайтДозор 0.2.0   ·   IP Geolocation by DB-IP.com (CC BY 4.0)" Foreground="#9DAFC3" HorizontalAlignment="Right"/>
+      <TextBlock Text="БайтДозор 0.2.1   ·   IP Geolocation by DB-IP.com (CC BY 4.0)" Foreground="#9DAFC3" HorizontalAlignment="Right"/>
      </StackPanel>
     </Grid>
   </Grid>

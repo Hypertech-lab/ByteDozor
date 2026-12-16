@@ -32,11 +32,14 @@ internal sealed class Paths
     public TrafficStore Store { get; }
     public Paths(string? root = null)
     {
-        Root = root ?? (InProgramFiles ? Path.Combine(Installed,"Data") : Local);
+        // Preserve the shared directory for legacy installations and Windows services.
+        var shared = Path.Combine(Installed,"Data");
+        Root = root ?? (InProgramFiles && (ServiceMode || Directory.Exists(shared)) ? shared : Local);
         Store = new(Path.Combine(Root,"traffic.db"));
     }
     public void LoadHistory()
     {
+        SeedGeo(Path.Combine(AppContext.BaseDirectory,"GeoIP","dbip-country.csv.gz"));
         var history = Path.Combine(Root,"traffic.json");
         if (!File.Exists(history) && !File.Exists(Store.Path) && Root == Local)
         {
@@ -48,6 +51,19 @@ internal sealed class Paths
             }
         }
         Store.Load(history);
+    }
+    internal void SeedGeo(string source)
+    {
+        if (File.Exists(Geo) || !File.Exists(source)) return;
+        Directory.CreateDirectory(Root);
+        var temp = Path.Combine(Root,Guid.NewGuid()+".tmp");
+        try
+        {
+            File.Copy(source,temp);
+            try { File.Move(temp,Geo); }
+            catch (IOException) when (File.Exists(Geo)) { }
+        }
+        finally { File.Delete(temp); }
     }
     public static void Write<T>(string file,T data)
     {
@@ -77,7 +93,7 @@ internal sealed class Paths
     }
 }
 
-internal record MonitorState(DateTime Utc,string Status,long Events,long Errors,long Lost,long Up,long Down,string Geo,string? Problem);
+internal record MonitorState(DateTime Utc,string Status,long Events,long Errors,long Lost,long Up,long Down,string Geo,string? Problem,bool GeoReady=false);
 internal sealed class MonitorEngine(Paths paths, bool service) : IDisposable
 {
     private readonly CancellationTokenSource stop = new();
@@ -101,7 +117,7 @@ internal sealed class MonitorEngine(Paths paths, bool service) : IDisposable
             var seconds=Math.Max(0.1,(now-tick)/1000d);
             var a=collector.Sent; var b=collector.Received;
             Latest=new(DateTime.UtcNow,collector.Status,collector.Accepted,collector.Errors,collector.Lost,
-                (long)((a-sent)/seconds),(long)((b-received)/seconds),geoLabel,problem??geoProblem);
+                (long)((a-sent)/seconds),(long)((b-received)/seconds),geoLabel,problem??geoProblem,geoTime.HasValue && geoProblem==null);
             tick=now; sent=a; received=b;
             if(service) Paths.Write(paths.State,Latest);
         }
