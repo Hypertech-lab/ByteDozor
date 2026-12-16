@@ -1,0 +1,100 @@
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Windows;
+using ByteDozor.Windows;
+using ByteDozor.Core;
+
+internal static class Program
+{
+    [STAThread]
+    private static int Main(string[] args)
+    {
+        var root=Path.Combine(Path.GetTempPath(),"ByteDozor-check-"+Guid.NewGuid());
+        Directory.CreateDirectory(root);
+        try
+        {
+            var v4=IPAddress.Parse("192.168.1.5");
+            var v6=IPAddress.Parse("2001:db9::1");
+            var remote=IPAddress.Parse("2606:4700:4700::1111");
+            var local=new HashSet<IPAddress>{v4,v6};
+            if(EtwCollector.Remote(local,remote,v6)!=remote ||
+               EtwCollector.Remote(local,v6,remote)!=remote ||
+               EtwCollector.Remote(local,v4,v6)!=IPAddress.Loopback ||
+               EtwCollector.Remote(local,remote,remote)!=null) throw new Exception("Endpoint classification");
+            Console.WriteLine("PASS: IPv4/IPv6 endpoints");
+            var paths=new Paths(root);
+            paths.Store.Load();
+            Paths.Write(paths.Settings,new Preferences{Limit=100});
+            if(Paths.Read<Preferences>(paths.Settings)?.Limit!=100) throw new Exception("preferences");
+            Console.WriteLine("PASS: settings");
+            File.WriteAllText(paths.Pause,"paused");
+            using(var engine=new MonitorEngine(paths,true))
+            {
+                engine.Start();
+                if(!SpinWait.SpinUntil(()=>File.Exists(paths.State),TimeSpan.FromSeconds(8))) throw new Exception("service timeout");
+                var state=Paths.Read<MonitorState>(paths.State);
+                if(state is not {Status:"Остановлен", Events:0}) throw new Exception("service pause");
+                Console.WriteLine("PASS: paused background collector and service status");
+            }
+            File.Delete(paths.Pause);
+            if(args.Contains("--plan"))
+            {
+                var geoFile=args[Array.IndexOf(args,"--plan")+1];
+                var imported=new GeoIpService(root).ImportAsync(geoFile,CancellationToken.None).GetAwaiter().GetResult();
+                var batches=AccessRules.Plan(paths.Geo,typeof(Program).Assembly.Location.Replace(".dll",".exe"));
+                if(imported.Db.Count<100000 || batches.Length==0 || batches.Any(b=>b.Length>30000 || b.Contains('*')))
+                    throw new Exception("GeoIP rule plan");
+                Console.WriteLine($"PASS: GeoIP import, {batches.Length} firewall batches (preview only)");
+            }
+            if(args.Contains("--ui"))
+            {
+                var app=new Application();
+                var w=new MainWindow();
+                var dialog=new OptionsWindow(new Preferences(),null,paths);
+                foreach(var window in new Window[]{w,dialog})
+                {
+                    window.Measure(new Size(1280,768));
+                    window.Arrange(new Rect(0,0,1280,768));
+                    window.UpdateLayout();
+                }
+                Console.WriteLine("PASS: WPF initialization");
+            }
+            if(args.Contains("--etw"))
+            {
+                using var collector=new EtwCollector(paths.Store,(stage,e)=>Console.WriteLine(stage+": "+e.Message));
+                collector.Start();
+                for(int i=0;i<60 && collector.Running && collector.Status!="Сбор трафика";i++) Thread.Sleep(100);
+                if(!collector.Running || collector.Status!="Сбор трафика") throw new Exception(collector.Status);
+                foreach(var ip in new[]{IPAddress.Loopback,IPAddress.IPv6Loopback})
+                {
+                    if(ip.AddressFamily==AddressFamily.InterNetworkV6 && !Socket.OSSupportsIPv6) continue;
+                    using var listener=new TcpListener(ip,0);
+                    listener.Start();
+                    using var client=new TcpClient(ip.AddressFamily);
+                    client.Connect((IPEndPoint)listener.LocalEndpoint);
+                    using var server=listener.AcceptTcpClient();
+                    var data=new byte[8192];
+                    client.GetStream().Write(data);
+                    server.GetStream().ReadExactly(data);
+                    using var udp=new UdpClient(new IPEndPoint(ip,0));
+                    udp.Client.ReceiveTimeout=2500;
+                    using var sender=new UdpClient(ip.AddressFamily);
+                    sender.Send(data,1024,(IPEndPoint)udp.Client.LocalEndPoint!);
+                    IPEndPoint? from=null;
+                    udp.Receive(ref from);
+                }
+                Thread.Sleep(3000);
+                collector.Stop();
+                var own=paths.Store.Snapshot().Where(x=>x.Zone==TrafficZone.Local &&
+                    x.App==System.Diagnostics.Process.GetCurrentProcess().ProcessName).Sum(x=>x.Total);
+                Console.WriteLine($"ETW events {collector.Accepted}, own local bytes {own}, errors {collector.Errors}, lost {collector.Lost}");
+                if(collector.Accepted==0 || own==0 || collector.Errors!=0 || collector.Lost!=0) throw new Exception("ETW: check loopback and event counters");
+                Console.WriteLine("PASS: ETW loopback");
+            }
+            return 0;
+        }
+        catch(Exception e) {Console.Error.WriteLine(e);return 1;}
+        finally {Directory.Delete(root,true);}
+    }
+}

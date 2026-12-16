@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ByteDozor.Core/ByteDozor.Core.csproj" />
+    <Project Path="src/ByteDozor.Windows/ByteDozor.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ByteDozor.Tests/ByteDozor.Tests.csproj" />
+    <Project Path="tests/ByteDozor.Windows.Tests/ByteDozor.Windows.Tests.csproj" />
+  </Folder>
+</Solution>
