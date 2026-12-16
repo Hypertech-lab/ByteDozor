@@ -14,12 +14,19 @@ internal partial class OptionsWindow : Window
     {
         InitializeComponent();
         TitleBar.Attach(this);
+        MaxHeight=Math.Min(MaxHeight,SystemParameters.WorkArea.Height);
         this.paths=paths;
         this.app=app;
         Value=JsonSerializer.Deserialize<Preferences>(JsonSerializer.Serialize(current))!;
         Common.Visibility=app==null?Visibility.Visible:Visibility.Collapsed;
         Individual.Visibility=app!=null?Visibility.Visible:Visibility.Collapsed;
         StartBox.Text=current.StartDay.ToString();
+        Price.Text=current.PricePerGb.ToString(CultureInfo.CurrentCulture);
+        Appearance.SelectedIndex=Math.Clamp(current.Theme,0,2);
+        Updates.IsChecked=current.CheckUpdates;
+        Morning.IsChecked=current.Morning;
+        Speed.IsChecked=current.TraySpeed;
+        Private.IsChecked=current.PrivateScreen;
         ToTray.IsChecked=current.CloseToTray;
         RouteAlerts.IsChecked=current.RouteAlerts;
         ShowPublicIp.IsChecked=current.ShowPublicIp;
@@ -41,6 +48,15 @@ internal partial class OptionsWindow : Window
         { Warning.Text="Проверьте лимит (0–1 000 000 ГБ) и день начала периода.";return; }
         if(app==null)
         {
+            if(!decimal.TryParse(Price.Text.Trim().Replace(',','.'),NumberStyles.AllowDecimalPoint,CultureInfo.InvariantCulture,out var price)
+                || price<0 || price>1000000)
+            {Warning.Text="Укажите цену одного ГБ от 0 до 1 000 000 ₽.";return;}
+            Value.PricePerGb=price;
+            Value.Theme=Appearance.SelectedIndex;
+            Value.CheckUpdates=Updates.IsChecked==true;
+            Value.Morning=Morning.IsChecked==true;
+            Value.PrivateScreen=Private.IsChecked==true;
+            Value.TraySpeed=Speed.IsChecked==true;
             Value.Limit=gb;
             Value.StartDay=day;
             Value.CloseToTray=ToTray.IsChecked==true;

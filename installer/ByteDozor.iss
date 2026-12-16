@@ -47,7 +47,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 UninstallAppTitle=Удаление БайтДозора
 UninstallAppFullTitle=Удаление — %1
 UninstallAppRunningError=БайтДозор открыт. Нажмите правой кнопкой на значок совы рядом с часами и выберите «Выход». Затем нажмите «ОК».
-ConfirmUninstall=Удалить БайтДозор с этого компьютера?%n%nПрограмма и её ярлыки будут удалены. История трафика и настройки сохранятся.
+ConfirmUninstall=Удалить БайтДозор с этого компьютера?%n%nПрограмма и её ярлыки будут удалены. История и настройки сохранятся. Для отмены сетевых ограничений перед удалением снимите правила в настройках программы.
 UninstalledAll=БайтДозор удалён. История трафика и настройки сохранены.
 WizardUninstalling=Удаление БайтДозора
 SetupAppRunningError=БайтДозор уже запущен. Нажмите правой кнопкой на значок совы рядом с часами и выберите «Выход».%n%nЗатем нажмите «ОК», чтобы продолжить.
@@ -263,4 +263,38 @@ begin
     Result := NewerMessage
   else if FileExists(ExpandConstant('{app}\service.enabled')) then
     Result := 'Обнаружена старая установка со службой. Сначала отключите службу через Install.ps1 -RemoveService из предыдущего комплекта. История сохранится.';
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var
+  Scheduler, Folder, Tasks, Job, Actions, Action: Variant;
+  I: Integer;
+  JobName: String;
+begin
+  if CurUninstallStep <> usPostUninstall then Exit;
+  try
+    Scheduler := CreateOleObject('Schedule.Service');
+    Scheduler.Connect;
+    Folder := Scheduler.GetFolder('\');
+    Tasks := Folder.GetTasks(1);
+    for I := Tasks.Count downto 1 do
+    begin
+      Job := Tasks.Item(I);
+      JobName := Job.Name;
+      if Pos('ByteDozor-Login-S-1-', JobName) = 1 then
+      begin
+        Actions := Job.Definition.Actions;
+        if Actions.Count = 1 then
+        begin
+          Action := Actions.Item(1);
+          if
+             (CompareText(Action.Path, ExpandConstant('{app}\ByteDozor.exe')) = 0) and
+             (Action.Arguments = '--tray') then
+            Folder.DeleteTask(JobName, 0);
+        end;
+      end;
+    end;
+  except
+    Log('ByteDozor: startup task cleanup failed: ' + GetExceptionMessage);
+  end;
 end;

@@ -89,6 +89,31 @@ internal static class Program
                 MainWindow.RangeFor(7,day,day.AddDays(-5))!=(day.AddDays(-5),day))
                 throw new Exception("report presets");
             Console.WriteLine("PASS: yesterday, leap month, 30 days and billing cycle");
+            var adapters=new ConnectionHistory();
+            adapters.Record([new("a","Test","Wi-Fi",100,100)],true,null,1000);
+            adapters.Record([new("a","Test","Wi-Fi",5100,3100)],true,null,3000);
+            if(adapters.Adapters.Single().Total!=BytesConverter.Format(8000) ||
+                adapters.Adapters.Single().Down!=BytesConverter.Format(1500)+"/с") throw new Exception("adapter rate");
+            adapters.Record([new("a","Test","Wi-Fi",5,3)],false,null,5000);
+            if(adapters.Adapters.Single().Total!=BytesConverter.Format(8000) || !adapters.Journal.Contains("Нет доступной")) throw new Exception("adapter reset");
+            if(ConnectionHistory.Kind(System.Net.NetworkInformation.NetworkInterfaceType.Ethernet,"Wintun")!="VPN / туннель")
+                throw new Exception("adapter classification");
+            Console.WriteLine("PASS: adapter deltas, resets, tunnel and disconnection");
+            const string releases="""
+              [{"tag_name":"v10.1.0","draft":true,"assets":[]},{"tag_name":"v4.2.0","draft":false,"assets":[]},
+               {"tag_name":"v1.9.0","draft":false,"assets":[{"name":"ByteDozor-Setup-1.9.0.exe","state":"uploaded"}]},
+               {"tag_name":"v1.10.0","draft":false,"assets":[{"name":"ByteDozor-Setup-1.10.0.exe","state":"uploaded"}]}]
+              """;
+            if(ReleaseCheck.Latest(releases)!=new Version(1,10,0)) throw new Exception("wrong release");
+            Console.WriteLine("PASS: numeric version selection ignores drafts and missing payloads");
+            string fake=Path.Combine(root,"Example with spaces.exe");
+            File.WriteAllText(fake,"");
+            var qos=Bandwidth.Command(fake,3200,1,false);
+            if(qos.Environment["BYTEDOZOR_RATE"]!="3200000000" || qos.ArgumentList.Any(x=>x.Contains(fake)) ||
+               Bandwidth.Name(fake)!=Bandwidth.Name(fake.ToUpperInvariant())) throw new Exception("QoS command");
+            try {Bandwidth.Command(fake,0,0,false);throw new Exception("empty policy");}
+            catch(ArgumentException){}
+            Console.WriteLine("PASS: QoS options and path isolation (no policy applied)");
             if(args.Contains("--ip-live"))
             {
                 var live=PublicIp.GetAsync(CancellationToken.None).GetAwaiter().GetResult();
@@ -189,6 +214,32 @@ internal static class Program
                 if(live.Topmost || live.Activity.Items.Count!=0 || live.Download.Points.Count!=0) throw new Exception("reset");
                 if(new LiveWindow(true).Tools.Visibility!=Visibility.Collapsed) throw new Exception("service");
                 Console.WriteLine("PASS: compact mode, reset and service display");
+                var localTime=new DateTime(2026,12,16,8,0,0);
+                var night=new TrafficRow(DateOnly.FromDateTime(localTime),"Example","DE",TrafficZone.Foreign,1,2,2);
+                var hub=new WatchWindow([night,night with{Country="RU",Zone=TrafficZone.Russia}],localTime,
+                    new Preferences{Limit=2},paths,adapters,"RU",0);
+                hub.Measure(new Size(1080,700));hub.Arrange(new Rect(0,0,1080,700));hub.UpdateLayout();
+                if(hub.Days.Children.Count!=35 || hub.NightGrid.Items.Count!=1)throw new Exception("summary window");
+                Console.WriteLine("PASS: 35 days and last night aggregation");
+                hub.SelectTab(1);
+                hub.UpdateLayout();
+                if(hub.World.Children.Count<220 || hub.Places.Children.Count!=2 || !hub.FocusTitle.Text.Contains("Германия"))
+                    throw new Exception("world geometry");
+                hub.MapPeriod.SelectedIndex=0;
+                if(hub.Places.Children.Count!=2)throw new Exception("map period");
+                for(int tab=2;tab<=5;tab++){hub.SelectTab(tab);hub.UpdateLayout();}
+                Console.WriteLine("PASS: offline map, country selection and six watch pages");
+                foreach(int theme in new[]{1,2,0})
+                {
+                    Palette.Use(theme);
+                    var color=((System.Windows.Media.SolidColorBrush)w.Background).Color;
+                    if(color.R!=(theme switch{1=>0,2=>240,_=>6}))throw new Exception("theme colors");
+                }
+                Console.WriteLine("PASS: night, AMOLED and light themes");
+                var hidden=new LiveWindow(false,true);
+                if(hidden.Mode.Items.Count!=1)throw new Exception("address privacy");
+                if(dialog.Updates.IsChecked!=false || dialog.Morning.IsChecked!=false)throw new Exception("optional settings defaults");
+                Console.WriteLine("PASS: presentation mode and opt-in defaults");
                 CheckProcessMenu(w);
                 if(OperatingSystem.IsWindowsVersionAtLeast(10,0,22000) && !SystemParameters.HighContrast)
                 {

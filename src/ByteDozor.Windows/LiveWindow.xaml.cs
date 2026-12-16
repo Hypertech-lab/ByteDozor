@@ -13,7 +13,7 @@ public partial class MainWindow
         if(!ready) return;
         if(live==null)
         {
-            live=new LiveWindow(engine==null);
+            live=new LiveWindow(engine==null,settings.PrivateScreen);
             engine?.Watch(live.Buffer);
             live.Closed+=(_,_)=>{engine?.Watch(null);live=null;};
             live.Show();
@@ -49,11 +49,12 @@ internal partial class LiveWindow : Window
     private bool running;
     private static readonly EndpointKey other=new("Прочие","",null,0,"—",GeoResult.Unknown);
 
-    internal LiveWindow(bool serviceMode)
+    internal LiveWindow(bool serviceMode,bool hideAddresses=false)
     {
         InitializeComponent();
         TitleBar.Attach(this);
         service=serviceMode;
+        if(hideAddresses) Mode.Items.RemoveAt(1);
         ready=true;
         DrawTable();
     }

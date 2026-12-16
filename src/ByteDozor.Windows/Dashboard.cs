@@ -12,11 +12,22 @@ public partial class MainWindow
     private Brush Mint=>(Brush)FindResource("Mint");
     private void DrawBudget(Budget b)
     {
-        CycleText.Text=$"{b.Start:dd.MM.yyyy} — {b.End:dd.MM.yyyy}";
+        var until=WatchSummary.Until(b,DateTime.Now);
+        var signal=WatchSummary.Status(b);
+        Eyes.Visibility=signal==Signal.Idle?Visibility.Collapsed:Visibility.Visible;
+        EyeL.Fill=EyeR.Fill=signal switch
+        {
+            Signal.Critical=>Brushes.Tomato,Signal.Warning=>Amber,_=>Mint
+        };
+        var caption=b.Limit<=0?"Лимит за месяц":b.Used>=b.Limit?"Лимит исчерпан":
+            until!=null?$"Хватит до {until:dd.MM}":"Лимит за месяц";
+        BudgetTitle.Text=caption;
+        BudgetTitle.ToolTip=caption;
+        CycleText.Text=$"{b.Start:dd.MM} — {b.End:dd.MM.yyyy}"+(settings.PricePerGb>0?$"   ·   {b.Used/1000000000m*settings.PricePerGb:N2} ₽":"");
         LimitText.Text=b.Limit==0 ? "Лимит не задан" : $"{Format(b.Used)} из {Format(b.Limit)}";
         LimitText.ToolTip=LimitText.Text;
         LimitBar.Value=Math.Min(100,b.Percent);
-        LimitBar.Foreground=b.Percent>=80?Amber:Mint;
+        LimitBar.Foreground=signal==Signal.Critical?Brushes.Tomato:signal==Signal.Warning?Amber:Mint;
         ForecastText.Text=b.Limit==0?$"Зарубежный за период · {Format(b.Used)}":
             $"{b.Percent:N1}%   ·   Прогноз {Format((long)Math.Min(b.Forecast,9e18))}";
         ForecastText.ToolTip="Прогноз по средней скорости расхода с начала расчётного периода. Пропуски в истории снижают оценку.";
@@ -114,7 +125,7 @@ public partial class MainWindow
         if(!ready) return;
         var dialog=new OptionsWindow(settings,path,paths){Owner=this};
         if(dialog.ShowDialog()!=true) return;
-        try { Paths.Write(paths.Settings,dialog.Value); settings=dialog.Value; RefreshConnection(); revision++; await RefreshAsync(); }
+        try { Paths.Write(paths.Settings,dialog.Value); if(settings.PrivateScreen!=dialog.Value.PrivateScreen) live?.Close(); settings=dialog.Value; Palette.Use(settings.Theme); RefreshConnection(); revision++; await RefreshAsync(); }
         catch(Exception ex) { Error("Настройки",ex); }
     }
 }

@@ -14,6 +14,7 @@ internal static class TitleBar
 
     internal static void Attach(Window window)
     {
+        Palette.Apply(window);
         window.SourceInitialized += (_, _) => Apply(window);
         window.Loaded += (_, _) => Apply(window);
     }
@@ -24,7 +25,7 @@ internal static class TitleBar
         var handle = new WindowInteropHelper(window).Handle;
         // Windows 10 supports dark captions. Per-window colors require Windows 11.
         int darkAttribute = OperatingSystem.IsWindowsVersionAtLeast(10, 0, 18985) ? DarkMode : 19;
-        bool dark = DwmSetWindowAttribute(handle, darkAttribute, 1, sizeof(int)) >= 0;
+        bool dark = DwmSetWindowAttribute(handle, darkAttribute, Palette.Active==2?0:1, sizeof(int)) >= 0;
         if (!OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return dark;
 
         return SetColor(CaptionColor, "Night")

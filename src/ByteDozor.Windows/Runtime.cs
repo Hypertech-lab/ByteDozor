@@ -6,6 +6,14 @@ namespace ByteDozor.Windows;
 
 internal sealed class Preferences
 {
+    public Dictionary<int,string[]> Profiles { get; set; } = new();
+    public decimal PricePerGb { get; set; }
+    public int Theme { get; set; }
+    public bool CheckUpdates { get; set; }
+    public bool Morning { get; set; }
+    public bool PrivateScreen { get; set; }
+    public bool TraySpeed { get; set; }
+    public string NightShown { get; set; } = "";
     public decimal Limit { get; set; }
     public int StartDay { get; set; } = 1;
     public bool CloseToTray { get; set; }

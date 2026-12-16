@@ -1,6 +1,6 @@
 <Window x:ClassModifier="internal" x:Class="ByteDozor.Windows.OptionsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  Icon="/ByteDozor;component/Assets/ByteDozor.ico" ThemeMode="Dark"
- Title="Настройки БайтДозор" SizeToContent="Height" Width="575" MaxHeight="675" Background="#06122B" Foreground="#EFF8FF" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+ Title="Настройки БайтДозор" SizeToContent="Height" Width="575" MaxHeight="675" Background="{DynamicResource Night}" Foreground="{DynamicResource Primary}" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
  <Window.Resources>
   <ResourceDictionary>
   <ResourceDictionary.MergedDictionaries>
@@ -9,36 +9,60 @@
   <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,4"/></Style>
   <Style TargetType="TextBox" BasedOn="{StaticResource Field}"><Setter Property="Width" Value="115"/><Setter Property="Padding" Value="6"/><Setter Property="FontSize" Value="16"/></Style>
 
-  <Style TargetType="CheckBox" BasedOn="{StaticResource Choice}"><Setter Property="Foreground" Value="#EDF3FA"/><Setter Property="Margin" Value="0,7"/></Style>
+  <Style TargetType="CheckBox" BasedOn="{StaticResource Choice}"><Setter Property="Foreground" Value="{DynamicResource Primary}"/><Setter Property="Margin" Value="0,7"/></Style>
   </ResourceDictionary>
  </Window.Resources>
- <ScrollViewer VerticalScrollBarVisibility="Auto">
+ <DockPanel>
+  <StackPanel DockPanel.Dock="Bottom" Margin="24,4,24,16">
+   <TextBlock x:Name="Warning" Foreground="{DynamicResource Amber}"/>
+   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,6,0,0">
+    <Button Content="Отмена" IsCancel="True"/><Button Content="Сохранить" IsDefault="True" Click="Save_Click" Style="{StaticResource ActionButton}" MinWidth="110"/>
+   </StackPanel>
+  </StackPanel>
+  <ScrollViewer VerticalScrollBarVisibility="Auto">
   <StackPanel Margin="24,20">
-   <DockPanel><Image Source="/ByteDozor;component/Assets/Owl.png" Width="40" Height="40" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock VerticalAlignment="Center" Foreground="{StaticResource Mint}" x:Name="Heading" FontSize="23" FontWeight="SemiBold" Text="Настройки учёта"/></DockPanel>
-   <TextBlock x:Name="Location" Foreground="{StaticResource Secondary}"/>
+   <DockPanel><Image Source="/ByteDozor;component/Assets/Owl.png" Width="40" Height="40" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock VerticalAlignment="Center" Foreground="{DynamicResource Mint}" x:Name="Heading" FontSize="23" FontWeight="SemiBold" Text="Настройки учёта"/></DockPanel>
+   <TextBlock x:Name="Location" Foreground="{DynamicResource Secondary}"/>
    <DockPanel Margin="0,14,0,4"><TextBox DockPanel.Dock="Right" x:Name="LimitBox"/><TextBlock Text="Зарубежный трафик, ГБ в месяц"/></DockPanel>
-   <TextBlock Foreground="{StaticResource Secondary}" Text="0 отключает лимит. Уведомления на 50, 80, 90 и 100%. Достижение лимита не блокирует сеть."/>
+   <TextBlock Foreground="{DynamicResource Secondary}" Text="0 отключает лимит. Уведомления на 50, 80, 90 и 100%. Достижение лимита не блокирует сеть."/>
    <StackPanel x:Name="Common">
     <DockPanel Margin="0,12"><TextBox DockPanel.Dock="Right" x:Name="StartBox"/><TextBlock Text="День начала периода (1–28)"/></DockPanel>
+    <DockPanel Margin="0,0,0,6"><TextBox DockPanel.Dock="Right" x:Name="Price"/><TextBlock Text="Цена 1 ГБ зарубежного трафика в ₽ (0 — скрыть)"/></DockPanel>
+    <DockPanel Margin="0,0,0,6"><ComboBox DockPanel.Dock="Right" x:Name="Appearance" Width="150" Height="32">
+     <ComboBoxItem Content="Ночная"/><ComboBoxItem Content="AMOLED"/><ComboBoxItem Content="Светлая"/>
+    </ComboBox><TextBlock Text="Тема оформления"/></DockPanel>
+    <CheckBox x:Name="Updates" Content="Проверять обновления при запуске через GitHub"
+              ToolTip="Для закрытого репозитория нужен вход в установленный GitHub CLI. Установка только вручную."/>
+    <CheckBox x:Name="Morning" Content="Показывать ночной отчёт после 07:00"/>
+    <CheckBox x:Name="Speed" Content="Показывать скорость при наведении на сову в трее"/>
+    <CheckBox x:Name="Private" Content="Скрыть IP в шапке и отключить просмотр адресов в эфире"/>
     <CheckBox x:Name="ToTray" Content="При закрытии сворачивать окно в трей"/>
     <CheckBox x:Name="RouteAlerts" Content="Уведомлять о новых зарубежных странах у программ"
               ToolTip="Сравнение с местной историей за 30 дней. Первое чтение проходит без уведомлений."/>
     <CheckBox x:Name="ShowPublicIp" Content="Показывать внешний IP и страну через api.ipgeo.ru"/>
-    <TextBlock Text="Встроенная база стран · DB-IP.com Country Lite · CC BY 4.0" Foreground="{StaticResource Secondary}" FontSize="12"/>
-    <TextBlock Text="Панель и уведомления работают, пока открыт БайтДозор. При установленной службе учёт продолжается и после выхода." Foreground="{StaticResource Secondary}"/>
+    <TextBlock Text="Встроенная база стран · DB-IP.com Country Lite · CC BY 4.0" Foreground="{DynamicResource Secondary}" FontSize="12"/>
+    <TextBlock Text="Панель и уведомления работают, пока открыт БайтДозор. При установленной службе учёт продолжается и после выхода." Foreground="{DynamicResource Secondary}"/>
    </StackPanel>
    <StackPanel x:Name="Individual">
+    <TextBlock Text="Отдача программы во всех сетях" FontWeight="SemiBold" Margin="0,10,0,5"/>
+    <DockPanel Margin="0,3">
+     <ComboBox x:Name="Priority" DockPanel.Dock="Right" Width="165" Height="34" SelectedIndex="0">
+      <ComboBoxItem Content="Без маркировки"/><ComboBoxItem Content="Фоновый · CS1"/><ComboBoxItem Content="Высокий · AF41"/>
+     </ComboBox>
+     <TextBox DockPanel.Dock="Left" Width="76" x:Name="Rate" Text="0"/>
+     <TextBlock Text="Мбит/с (0 — без лимита)" Margin="8,6,0,0"/>
+    </DockPanel>
+    <TextBlock Style="{x:Null}" TextWrapping="Wrap" Text="Приоритет зависит от поддержки DSCP в сети. Ограничение отдачи действует до снятия или перезагрузки." Foreground="{DynamicResource Secondary}"/>
+    <WrapPanel Margin="0,6"><Button Content="Применить QoS…" Click="Bandwidth_Click"/><Button Content="Снять QoS…" x:Name="Unlimit" Click="Bandwidth_Click"/></WrapPanel>
+    <TextBlock x:Name="QosStatus" Foreground="{DynamicResource Mint}"/>
     <CheckBox x:Name="Allow" Content="Исключить из блокировок БайтДозор"/>
-    <TextBlock Text="Ручное правило действует для этого EXE во всех профилях Windows, в том числе после выхода. Перед применением проверьте путь. После обновления программы примените правило заново." Foreground="{StaticResource Secondary}"/>
+    <TextBlock Text="Ручное правило действует для этого EXE во всех профилях Windows, в том числе после выхода. Перед применением проверьте путь. После обновления программы примените правило заново." Foreground="{DynamicResource Secondary}"/>
     <Button x:Name="Apply" Content="Проверить и заблокировать зарубежные подключения…" Click="Block_Click" HorizontalAlignment="Left"/>
    </StackPanel>
    <TextBlock Text="Правила брандмауэра" FontWeight="SemiBold" Margin="0,14,0,4"/>
-   <TextBlock x:Name="RuleText" Foreground="{StaticResource Secondary}" MaxHeight="82" TextTrimming="CharacterEllipsis" Text="Правила не запрашивались"/>
+   <TextBlock x:Name="RuleText" Foreground="{DynamicResource Secondary}" MaxHeight="82" TextTrimming="CharacterEllipsis" Text="Правила не запрашивались"/>
    <WrapPanel><Button Content="Показать" Click="List_Click"/><Button x:Name="Clear" Content="Снять все правила БайтДозор" Click="Clear_Click"/></WrapPanel>
-   <TextBlock x:Name="Warning" Foreground="{StaticResource Amber}"/>
-   <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-    <Button Content="Отмена" IsCancel="True"/><Button Content="Сохранить" IsDefault="True" Click="Save_Click" Style="{StaticResource ActionButton}" MinWidth="110"/>
-   </StackPanel>
   </StackPanel>
- </ScrollViewer>
+  </ScrollViewer>
+ </DockPanel>
 </Window>

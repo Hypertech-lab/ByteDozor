@@ -123,6 +123,23 @@ try
     Check(SavingsPlan.Estimate(bill with {Limit=300},bill.End,400,100) is {OverLimit:100,Remaining:0},"already over budget");
     Check(SavingsPlan.Estimate(bill with {Limit=0},bill.End,400,0).OverLimit==0,"unlimited scenario");
     Check(SavingsPlan.Estimate(bill with {Used=0,Forecast=0},bill.End,0,75).Savings==0,"empty scenario");
+    var morningTime=new DateTime(2027,1,1,7,0,0);
+    var localDay=DateOnly.FromDateTime(morningTime);
+    TrafficRow[] nightRows=[
+        new(localDay.AddDays(-1),"A","DE",TrafficZone.Foreign,20,80,23),
+        new(localDay,"A","DE",TrafficZone.Foreign,200000000,800000000,6),
+        new(localDay,"B","RU",TrafficZone.Russia,40,60,0),
+        new(localDay,"ignored","LAN",TrafficZone.Local,1,10,3),
+        new(localDay,"ignored","RU",TrafficZone.Russia,1,10,-1),
+        new(localDay,"ignored","RU",TrafficZone.Russia,1,10,7)];
+    var watchReport=WatchSummary.Create(nightRows,morningTime,1,2m,4.75m);
+    Check(watchReport.NightTotal==1000000200 && watchReport.Night.Length==2,"night from 23 to 07 across year, no LAN or undated bytes");
+    Check(WatchSummary.Create(nightRows,morningTime.AddMinutes(-1),1,2m,4.75m).NightTotal==0,"do not count incomplete night");
+    Check(watchReport.Cost==4.75m && watchReport.Remainder==1000000000 && watchReport.PerDay==1000000000/31,"tariff cost and daily allowance");
+    Check(watchReport.Exhaustion==localDay && watchReport.Signal==Signal.Warning,"projected depletion today");
+    Check(WatchSummary.Create(nightRows,morningTime,1,1m,0).Signal==Signal.Critical,"reached budget");
+    Check(WatchSummary.Create([],morningTime,1,0,0) is {Signal:Signal.Idle,Exhaustion:null,Typical:null},"no forecasts on empty history");
+    Check(WatchSummary.Create(nightRows,morningTime,1,900m,0) is {Signal:Signal.Normal,Exhaustion:null},"under budget");
     var ranges=GeoDatabase.Read(new StringReader("8.0.0.0,8.0.0.3,US\n8.0.0.4,8.0.0.5,GB\n8.0.0.6,8.0.0.6,RU\n8.0.0.7,8.0.0.7,DE\n10.0.0.0,10.255.255.255,US\n2001:db9::,2001:db9::ff,DE"));
     Check(ranges.ForeignRanges().SequenceEqual(new[]{"8.0.0.0-8.0.0.5","8.0.0.7","2001:db9::-2001:db9::ff"}),"rule plan excludes Russia and LAN");
     if(args.Length>0)

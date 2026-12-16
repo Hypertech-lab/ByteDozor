@@ -37,11 +37,11 @@ public partial class MainWindow
     private async void RefreshConnection(bool debounce = false)
     {
         if (!ready || closing.IsCancellationRequested) return;
-        IpPanel.Visibility = settings.ShowPublicIp ? Visibility.Visible : Visibility.Collapsed;
-        if (!settings.ShowPublicIp || !IsVisible || WindowState == WindowState.Minimized)
+        IpPanel.Visibility = settings.ShowPublicIp && !settings.PrivateScreen ? Visibility.Visible : Visibility.Collapsed;
+        if (!settings.ShowPublicIp || settings.PrivateScreen || !IsVisible || WindowState == WindowState.Minimized)
         {
             ipRequest?.Cancel();
-            if (!settings.ShowPublicIp) publicIp = null;
+            if (!settings.ShowPublicIp || settings.PrivateScreen) { publicIp = null; ShowAddress("Внешний IP","Скрыт",""); }
             addressChanged = true;
             return;
         }

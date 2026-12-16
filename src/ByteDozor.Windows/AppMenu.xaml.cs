@@ -22,6 +22,7 @@ internal partial class AppMenu : ContextMenu
     internal AppMenu(MainWindow owner, string name, string exe, Action configure)
     {
         InitializeComponent();
+        Palette.Apply(this);
         this.owner = owner;
         this.exe = exe;
         Tag = name;

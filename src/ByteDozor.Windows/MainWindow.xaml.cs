@@ -75,6 +75,7 @@ public partial class MainWindow : Window
             await Task.Run(paths.LoadHistory);
             if(closing.IsCancellationRequested) return;
             settings=Paths.Read<Preferences>(paths.Settings)??new();
+            Palette.Use(settings.Theme);
             trayIcon=LoadTrayIcon(Forms.SystemInformation.SmallIconSize.Width);
             tray.Icon=trayIcon;
             tray.Text="БайтДозор";
@@ -94,6 +95,7 @@ public partial class MainWindow : Window
             timer.Start();
             if(Environment.GetCommandLineArgs().Contains("--tray")) Hide();
             NetworkChange.NetworkAddressChanged+=NetworkChanged;
+            if(settings.CheckUpdates) _=CheckForUpdateAsync();
             RefreshConnection();
             await RefreshAsync();
         }
@@ -156,6 +158,8 @@ public partial class MainWindow : Window
             HintText.Foreground=state?.Problem==null?(Brush)FindResource("Secondary"):Amber;
             CountText.Text=$"Событий {state?.Events??0:N0}   ·   Ошибок {state?.Errors??0:N0}   ·   Потеряно {state?.Lost??0:N0}";
             live?.Sample(collecting ? state : null);
+            connections.Read(collecting ? state : null);
+            tray.Text=settings.TraySpeed && collecting ? $"БайтДозор   ↓ {Format(state!.Down)}/с   ↑ {Format(state.Up)}/с":"БайтДозор";
             TransferText.Text=stale?"—":$"↓ {Format(state!.Down)}/с    ↑ {Format(state.Up)}/с";
             var now=DateTime.Now;
             var today=DateOnly.FromDateTime(now);
@@ -166,6 +170,7 @@ public partial class MainWindow : Window
             if(last==key && now.Minute==lastMinute && !check) return;
             var routeStart=watchRoutes?.LastDay is {} seen && seen<=today && seen>=today.AddDays(-30)
                 ? seen : today.AddDays(-30);
+            bool morning=settings.Morning && now.Hour>=7 && settings.NightShown!=today.ToString("yyyy-MM-dd");
             var cycle=Budget.PeriodStart(today,settings.StartDay);
             var (start,until)=RangeFor(period,today,cycle);
             var limits=settings.AppLimits.ToArray();
@@ -177,10 +182,12 @@ public partial class MainWindow : Window
                 var used=paths.Store.ForeignSince(cycle,today);
                 var apps=limits.Select(l=>(l.Key,l.Value,Used:paths.Store.ForeignSince(cycle,today,l.Key))).ToArray();
                 var observed=check?paths.Store.Snapshot(routeStart,today,false):null;
-                return (rows,usage,used,apps,observed);
+                var night=morning?WatchSummary.Create(paths.Store.Snapshot(today.AddDays(-1),today),now,1,0,0):null;
+                return (rows,usage,used,apps,observed,night);
             });
             if(closing.IsCancellationRequested || revision!=key.Item1) return;
             var budget=Budget.Calculate(now,settings.StartDay,result.used,settings.Limit);
+            if(result.night!=null) MorningReport(today,result.night);
             if(result.observed!=null) NotifyRoutes(today,result.observed);
             Notify("*",budget);
             foreach(var entry in result.apps) Notify(entry.Key,Budget.Calculate(now,settings.StartDay,entry.Used,entry.Value));

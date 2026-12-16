@@ -40,12 +40,28 @@ internal static class AccessRules
         foreach(var item in all)
             if(app==null || string.Equals(item.App,app,StringComparison.OrdinalIgnoreCase)) rules.Remove(item.Name);
     }
-    public static void Apply(string path,string[] batches)
+    private static string ProfilePrefix(int profile)=>profile is >=0 and <=3
+        ? Group+".Profile"+profile+"." : throw new ArgumentOutOfRangeException(nameof(profile));
+    internal static string[] ProfilePaths(int id)
+    {
+        var prefix=ProfilePrefix(id);
+        return ListRules((object)Create("HNetCfg.FwPolicy2").Rules).Where(x=>x.Name.StartsWith(prefix,StringComparison.Ordinal))
+            .Select(x=>x.App).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+    internal static void ClearProfile(int id)
+    {
+        var prefix=ProfilePrefix(id);
+        dynamic rules=Create("HNetCfg.FwPolicy2").Rules;
+        foreach(var item in ListRules((object)rules).Where(x=>x.Name.StartsWith(prefix,StringComparison.Ordinal))) rules.Remove(item.Name);
+    }
+    public static void Apply(string path,string[] batches,int? profile=null)
     {
         dynamic rules=Create("HNetCfg.FwPolicy2").Rules;
-        var old=ListRules((object)rules).Where(x=>string.Equals(x.App,path,StringComparison.OrdinalIgnoreCase)).ToList();
+        var old=ListRules((object)rules).Where(x=>string.Equals(x.App,path,StringComparison.OrdinalIgnoreCase)
+            && (profile is int id?x.Name.StartsWith(ProfilePrefix(id),StringComparison.Ordinal):
+                !x.Name.StartsWith(Group+".Profile",StringComparison.Ordinal))).ToList();
         var created=new List<string>();
-        var prefix=Group+"."+Guid.NewGuid().ToString("N")+".";
+        var prefix=(profile is int id2?ProfilePrefix(id2):Group+".")+Guid.NewGuid().ToString("N")+".";
         try
         {
             foreach(string addresses in batches)
