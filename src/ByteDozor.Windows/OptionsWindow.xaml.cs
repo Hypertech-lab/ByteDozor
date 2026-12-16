@@ -13,6 +13,7 @@ internal partial class OptionsWindow : Window
     internal OptionsWindow(Preferences current,string? app,Paths paths)
     {
         InitializeComponent();
+        TitleBar.Attach(this);
         this.paths=paths;
         this.app=app;
         Value=JsonSerializer.Deserialize<Preferences>(JsonSerializer.Serialize(current))!;

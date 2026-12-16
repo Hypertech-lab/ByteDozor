@@ -1,34 +1,40 @@
 <Window x:ClassModifier="internal" x:Class="ByteDozor.Windows.OptionsWindow" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="Настройки БайтДозор" SizeToContent="Height" Width="575" MaxHeight="675" Background="#141E2C" Foreground="#EDF3FA" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
+ Icon="/ByteDozor;component/Assets/ByteDozor.ico" ThemeMode="Dark"
+ Title="Настройки БайтДозор" SizeToContent="Height" Width="575" MaxHeight="675" Background="#06122B" Foreground="#EFF8FF" FontFamily="Segoe UI" FontSize="14" WindowStartupLocation="CenterOwner" ResizeMode="NoResize">
  <Window.Resources>
+  <ResourceDictionary>
+  <ResourceDictionary.MergedDictionaries>
+   <ResourceDictionary Source="/ByteDozor;component/Theme.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
   <Style TargetType="TextBlock"><Setter Property="TextWrapping" Value="Wrap"/><Setter Property="Margin" Value="0,4"/></Style>
-  <Style TargetType="TextBox"><Setter Property="Width" Value="115"/><Setter Property="Padding" Value="6"/><Setter Property="FontSize" Value="16"/></Style>
-  <Style TargetType="Button"><Setter Property="Padding" Value="12,7"/><Setter Property="Margin" Value="0,4,8,4"/></Style>
-  <Style TargetType="CheckBox"><Setter Property="Foreground" Value="#EDF3FA"/><Setter Property="Margin" Value="0,7"/></Style>
+  <Style TargetType="TextBox" BasedOn="{StaticResource Field}"><Setter Property="Width" Value="115"/><Setter Property="Padding" Value="6"/><Setter Property="FontSize" Value="16"/></Style>
+
+  <Style TargetType="CheckBox" BasedOn="{StaticResource Choice}"><Setter Property="Foreground" Value="#EDF3FA"/><Setter Property="Margin" Value="0,7"/></Style>
+  </ResourceDictionary>
  </Window.Resources>
  <ScrollViewer VerticalScrollBarVisibility="Auto">
   <StackPanel Margin="24,20">
-   <TextBlock x:Name="Heading" FontSize="23" FontWeight="SemiBold" Text="Настройки учёта"/>
-   <TextBlock x:Name="Location" Foreground="#AFC0D2"/>
+   <DockPanel><Image Source="/ByteDozor;component/Assets/Owl.png" Width="40" Height="40" Margin="0,0,12,0" RenderOptions.BitmapScalingMode="HighQuality"/><TextBlock VerticalAlignment="Center" Foreground="{StaticResource Mint}" x:Name="Heading" FontSize="23" FontWeight="SemiBold" Text="Настройки учёта"/></DockPanel>
+   <TextBlock x:Name="Location" Foreground="{StaticResource Secondary}"/>
    <DockPanel Margin="0,14,0,4"><TextBox DockPanel.Dock="Right" x:Name="LimitBox"/><TextBlock Text="Зарубежный трафик, ГБ в месяц"/></DockPanel>
-   <TextBlock Foreground="#AFC0D2" Text="0 отключает лимит. Уведомления на 50, 80, 90 и 100%. Достижение лимита не блокирует сеть."/>
+   <TextBlock Foreground="{StaticResource Secondary}" Text="0 отключает лимит. Уведомления на 50, 80, 90 и 100%. Достижение лимита не блокирует сеть."/>
    <StackPanel x:Name="Common">
     <DockPanel Margin="0,12"><TextBox DockPanel.Dock="Right" x:Name="StartBox"/><TextBlock Text="День начала периода (1–28)"/></DockPanel>
     <CheckBox x:Name="AutoGeo" Content="Обновлять DB-IP через интернет раз в 30 дней"/>
     <CheckBox x:Name="ToTray" Content="При закрытии сворачивать окно в трей"/>
-    <TextBlock Text="Панель и уведомления работают, пока открыт БайтДозор. При установленной службе учёт продолжается и после выхода." Foreground="#AFC0D2"/>
+    <TextBlock Text="Панель и уведомления работают, пока открыт БайтДозор. При установленной службе учёт продолжается и после выхода." Foreground="{StaticResource Secondary}"/>
    </StackPanel>
    <StackPanel x:Name="Individual">
     <CheckBox x:Name="Allow" Content="Исключить из блокировок БайтДозор"/>
-    <TextBlock Text="Ручное правило действует для этого EXE во всех профилях Windows, в том числе после выхода. Перед применением проверьте путь. После обновления GeoIP примените правило заново." Foreground="#AFC0D2"/>
+    <TextBlock Text="Ручное правило действует для этого EXE во всех профилях Windows, в том числе после выхода. Перед применением проверьте путь. После обновления GeoIP примените правило заново." Foreground="{StaticResource Secondary}"/>
     <Button x:Name="Apply" Content="Проверить и заблокировать зарубежные подключения…" Click="Block_Click" HorizontalAlignment="Left"/>
    </StackPanel>
    <TextBlock Text="Правила брандмауэра" FontWeight="SemiBold" Margin="0,14,0,4"/>
-   <TextBlock x:Name="RuleText" Foreground="#AFC0D2" MaxHeight="82" TextTrimming="CharacterEllipsis" Text="Правила не запрашивались"/>
+   <TextBlock x:Name="RuleText" Foreground="{StaticResource Secondary}" MaxHeight="82" TextTrimming="CharacterEllipsis" Text="Правила не запрашивались"/>
    <WrapPanel><Button Content="Показать" Click="List_Click"/><Button x:Name="Clear" Content="Снять все правила БайтДозор" Click="Clear_Click"/></WrapPanel>
-   <TextBlock x:Name="Warning" Foreground="#FFA96A"/>
+   <TextBlock x:Name="Warning" Foreground="{StaticResource Amber}"/>
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
-    <Button Content="Отмена" IsCancel="True"/><Button Content="Сохранить" IsDefault="True" Click="Save_Click" Background="#78E0C5"/>
+    <Button Content="Отмена" IsCancel="True"/><Button Content="Сохранить" IsDefault="True" Click="Save_Click" Style="{StaticResource ActionButton}" MinWidth="110"/>
    </StackPanel>
   </StackPanel>
  </ScrollViewer>

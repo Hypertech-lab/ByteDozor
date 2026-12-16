@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using Microsoft.Win32;
 using ByteDozor.Core;
@@ -15,6 +16,8 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer timer = new() { Interval=TimeSpan.FromSeconds(2) };
     private readonly CancellationTokenSource closing = new();
     private readonly Forms.NotifyIcon tray = new();
+    private System.Drawing.Icon? trayIcon;
+    private bool collecting, animating;
     private MonitorEngine? engine;
     private Preferences settings = new();
     private bool ready, exiting, busy, updating, retry;
@@ -27,12 +30,42 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        TitleBar.Attach(this);
+        Dashboard.SizeChanged+=(_,_)=>AdaptSpacing();
         MaxHeight = SystemParameters.WorkArea.Height;
         MaxWidth = SystemParameters.WorkArea.Width;
         ToggleButton.IsEnabled=ImportButton.IsEnabled=UpdateButton.IsEnabled=AppButton.IsEnabled=false;
         timer.Tick+=async (_,_)=>await RefreshAsync();
         Loaded+=OnLoad;
+        IsVisibleChanged+=(_,_)=>UpdateLogo();
+        StateChanged+=(_,_)=>UpdateLogo();
         Closing+=OnClose;
+    }
+    private void AdaptSpacing()
+    {
+        bool compact=Dashboard.ActualHeight<710;
+        TopBar.Margin=Metrics.Margin=Summary.Margin=new Thickness(0,0,0,compact?6:16);
+        Filters.Margin=new Thickness(0,0,0,compact?6:12);
+        Footnote.Margin=new Thickness(0,compact?6:12,0,0);
+        foreach(System.Windows.Controls.Border card in Metrics.Children)
+            card.Padding=new Thickness(14,compact?7:14,14,compact?7:14);
+    }
+    internal static System.Drawing.Icon LoadTrayIcon(int size)
+    {
+        var uri=new Uri("pack://application:,,,/ByteDozor;component/Assets/ByteDozor.ico");
+        using var stream=Application.GetResourceStream(uri).Stream;
+        using var icon=new System.Drawing.Icon(stream,size,size);
+        return (System.Drawing.Icon)icon.Clone();
+    }
+    private void UpdateLogo()
+    {
+        bool run=collecting && IsVisible && WindowState!=WindowState.Minimized
+            && SystemParameters.ClientAreaAnimation && !closing.IsCancellationRequested;
+        if(run==animating) return;
+        var watch=(Storyboard)FindResource("Watch");
+        if(run) watch.Begin(this,true);
+        else watch.Remove(this);
+        animating=run;
     }
     private async void OnLoad(object sender,RoutedEventArgs e)
     {
@@ -42,7 +75,8 @@ public partial class MainWindow : Window
             await Task.Run(paths.LoadHistory);
             if(closing.IsCancellationRequested) return;
             settings=Paths.Read<Preferences>(paths.Settings)??new();
-            tray.Icon=System.Drawing.Icon.ExtractAssociatedIcon(Environment.ProcessPath!)??System.Drawing.SystemIcons.Application;
+            trayIcon=LoadTrayIcon(Forms.SystemInformation.SmallIconSize.Width);
+            tray.Icon=trayIcon;
             tray.Text="БайтДозор";
             tray.DoubleClick+=(_,_)=>Restore();
             var menu=new Forms.ContextMenuStrip();
@@ -84,9 +118,11 @@ public partial class MainWindow : Window
         if(!exiting && settings.CloseToTray && tray.Visible && ready) {e.Cancel=true; Hide();return;}
         timer.Stop();
         closing.Cancel();
+        UpdateLogo();
         tray.Visible=false;
         tray.ContextMenuStrip?.Dispose();
         tray.Dispose();
+        trayIcon?.Dispose();
         try { engine?.Dispose(); } catch(Exception ex) {paths.Log("Завершение",ex);MessageBox.Show(ex.Message,"Ошибка завершения");}
     }
     private void Toggle_Click(object sender,RoutedEventArgs e)
@@ -147,11 +183,15 @@ public partial class MainWindow : Window
         {
             var state=ReadMonitorState();
             bool stale=state==null || (DateTime.UtcNow-state.Utc).TotalSeconds>15;
+            collecting=!stale && state?.Status=="Сбор трафика";
+            StatusDot.Fill=collecting?Mint:Amber;
+            UpdateLogo();
             StatusText.Text=(paths.ServiceMode?"Служба  ·  ":"")+(stale?(paths.ServiceMode?"Нет связи со службой":state?.Status??"Инициализация…"):state!.Status);
             StatusText.ToolTip=StatusText.Text;
             ToggleButton.Content=File.Exists(paths.Pause)?"Запустить":"Остановить";
             if(!updating) GeoText.Text=state?.Geo??"Загрузка GeoIP…";
             HintText.Text=state?.Problem??"Страна определяется по IP. Данные могут отличаться от счётчика провайдера.";
+            HintText.Foreground=state?.Problem==null?(Brush)FindResource("Secondary"):Amber;
             CountText.Text=$"Событий {state?.Events??0:N0}   ·   Ошибок {state?.Errors??0:N0}   ·   Потеряно {state?.Lost??0:N0}";
             TransferText.Text=stale?"—":$"↓ {Format(state!.Down)}/с    ↑ {Format(state.Up)}/с";
             var now=DateTime.Now;

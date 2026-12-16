@@ -21,6 +21,8 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 MinVersion=10.0.17763
 WizardStyle=modern
+SetupIconFile=..\src\ByteDozor.Windows\Assets\ByteDozor.ico
+WizardSmallImageFile=..\src\ByteDozor.Windows\Assets\Owl.png
 DisableWelcomePage=yes
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -47,11 +49,12 @@ ReadyLabel2b=Нажмите «Установить». Программа и ба
 
 [Files]
 Source: "{#Payload}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\src\ByteDozor.Windows\Assets\ByteDozor.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "..\NOTICE.md"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\БайтДозор"; Filename: "{app}\ByteDozor.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\БайтДозор"; Filename: "{app}\ByteDozor.exe"; WorkingDir: "{app}"
+Name: "{autoprograms}\БайтДозор"; Filename: "{app}\ByteDozor.exe"; WorkingDir: "{app}"; IconFilename: "{app}\ByteDozor.ico"
+Name: "{autodesktop}\БайтДозор"; Filename: "{app}\ByteDozor.exe"; WorkingDir: "{app}"; IconFilename: "{app}\ByteDozor.ico"
 
 [Run]
 Filename: "{app}\ByteDozor.exe"; Description: "Запустить БайтДозор"; WorkingDir: "{app}"; Flags: postinstall nowait skipifsilent runascurrentuser

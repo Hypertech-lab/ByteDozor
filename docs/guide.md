@@ -1,6 +1,6 @@
 # БайтДозор · Подробное руководство
 
-[Скачать установщик](https://github.com/Hypertech-lab/ByteDozor/releases/download/v0.2.1/ByteDozor-Setup.exe)
+[Скачать установщик](https://github.com/Hypertech-lab/ByteDozor/releases/download/v0.2.2/ByteDozor-Setup.exe)
 
 ## Проверка и решение проблем
 

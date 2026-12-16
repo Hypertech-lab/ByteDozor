@@ -78,6 +78,29 @@ internal static class Program
                     window.UpdateLayout();
                 }
                 Console.WriteLine("PASS: WPF initialization");
+                if(w.Icon==null || dialog.Icon==null || w.Owl.Source==null)
+                    throw new Exception("Missing window icon or owl");
+                foreach(int size in new[]{16,20,24,32,48,64})
+                {
+                    using var icon=MainWindow.LoadTrayIcon(size);
+                    if(icon.Width!=size || icon.Height!=size) throw new Exception("Tray icon size");
+                }
+                Console.WriteLine("PASS: window icons and six tray resolutions");
+                var watch=(System.Windows.Media.Animation.Storyboard)w.FindResource("Watch");
+                watch.Begin(w,true);
+                watch.SeekAlignedToLastTick(w,TimeSpan.FromSeconds(1.08),System.Windows.Media.Animation.TimeSeekOrigin.BeginTime);
+                if(w.Glints.Opacity<0.9) throw new Exception("Logo animation");
+                watch.Remove(w);
+                Console.WriteLine("PASS: logo animation");
+                if(OperatingSystem.IsWindowsVersionAtLeast(10,0,22000) && !SystemParameters.HighContrast)
+                {
+                    foreach(var window in new Window[]{w,dialog})
+                    {
+                        new System.Windows.Interop.WindowInteropHelper(window).EnsureHandle();
+                        if(!TitleBar.Apply(window)) throw new Exception("Window caption colors");
+                    }
+                    Console.WriteLine("PASS: Windows 11 title bar colors for both windows");
+                }
             }
             if(args.Contains("--etw"))
             {

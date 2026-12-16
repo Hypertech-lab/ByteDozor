@@ -2,38 +2,26 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:local="clr-namespace:ByteDozor.Windows"
+ Icon="/ByteDozor;component/Assets/ByteDozor.ico" ThemeMode="Dark"
  Title="БайтДозор — монитор трафика" Width="1360" Height="860" MinWidth="980" MinHeight="660"
- WindowStartupLocation="CenterScreen" Background="#101722" Foreground="#EDF3FA"
+ WindowStartupLocation="CenterScreen" Background="#06122B" Foreground="#EFF8FF"
  FontFamily="Segoe UI" UseLayoutRounding="True" SnapsToDevicePixels="True">
  <Window.Resources>
+  <ResourceDictionary>
+  <ResourceDictionary.MergedDictionaries>
+   <ResourceDictionary Source="/ByteDozor;component/Theme.xaml"/>
+  </ResourceDictionary.MergedDictionaries>
+  <Storyboard x:Key="Watch" Duration="0:0:5" RepeatBehavior="Forever" Timeline.DesiredFrameRate="24">
+   <DoubleAnimation Storyboard.TargetName="Scan" Storyboard.TargetProperty="(UIElement.RenderTransform).(TranslateTransform.X)" From="0" To="155" Duration="0:0:1.25"/>
+   <DoubleAnimationUsingKeyFrames Storyboard.TargetName="Glints" Storyboard.TargetProperty="Opacity">
+    <LinearDoubleKeyFrame KeyTime="0:0:0.86" Value="0"/>
+    <LinearDoubleKeyFrame KeyTime="0:0:1.08" Value="1"/>
+    <LinearDoubleKeyFrame KeyTime="0:0:1.55" Value="0"/>
+   </DoubleAnimationUsingKeyFrames>
+  </Storyboard>
   <local:BytesConverter x:Key="Bytes"/>
-  <SolidColorBrush x:Key="Panel" Color="#192330"/>
-  <SolidColorBrush x:Key="Line" Color="#293749"/>
-  <SolidColorBrush x:Key="Secondary" Color="#9DAFC3"/>
   <Style TargetType="TextBlock">
-   <Setter Property="Foreground" Value="#EDF3FA"/>
    <Setter Property="TextTrimming" Value="CharacterEllipsis"/>
-  </Style>
-  <Style TargetType="Button">
-   <Setter Property="Foreground" Value="#EEF4FB"/>
-   <Setter Property="Background" Value="#263649"/>
-   <Setter Property="BorderBrush" Value="#3A4C62"/>
-   <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="Padding" Value="11,8"/>
-   <Setter Property="Margin" Value="4,0"/>
-   <Setter Property="FontSize" Value="13"/>
-   <Setter Property="Cursor" Value="Hand"/>
-   <Setter Property="Template">
-    <Setter.Value><ControlTemplate TargetType="Button">
-     <Border x:Name="Body" CornerRadius="7" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
-      <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-     </Border>
-     <ControlTemplate.Triggers>
-      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Opacity" Value="0.83"/></Trigger>
-      <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Body" Property="Opacity" Value="0.4"/></Trigger>
-     </ControlTemplate.Triggers>
-    </ControlTemplate></Setter.Value>
-   </Setter>
   </Style>
   <Style TargetType="Border" x:Key="Card">
    <Setter Property="Background" Value="{StaticResource Panel}"/>
@@ -45,7 +33,7 @@
   </Style>
   <Style x:Key="MetricLabel" TargetType="TextBlock">
    <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
-   <Setter Property="FontSize" Value="12"/>
+   <Setter Property="FontSize" Value="13"/>
   </Style>
   <Style x:Key="MetricValue" TargetType="TextBlock">
    <Setter Property="FontSize" Value="25"/>
@@ -57,9 +45,9 @@
    <Setter Property="Foreground" Value="#EDF3FA"/>
    <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
    <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="RowBackground" Value="#192330"/>
-   <Setter Property="AlternatingRowBackground" Value="#1D2937"/>
-   <Setter Property="HorizontalGridLinesBrush" Value="#293749"/>
+   <Setter Property="RowBackground" Value="{StaticResource Panel}"/>
+   <Setter Property="AlternatingRowBackground" Value="#112746"/>
+   <Setter Property="HorizontalGridLinesBrush" Value="{StaticResource Line}"/>
    <Setter Property="GridLinesVisibility" Value="Horizontal"/>
    <Setter Property="HeadersVisibility" Value="Column"/>
    <Setter Property="AutoGenerateColumns" Value="False"/>
@@ -72,11 +60,11 @@
    <Setter Property="FontSize" Value="13"/>
   </Style>
   <Style TargetType="DataGridColumnHeader">
-   <Setter Property="Background" Value="#202D3D"/>
-   <Setter Property="Foreground" Value="#AFC0D2"/>
-   <Setter Property="Padding" Value="10,0"/>
+   <Setter Property="Background" Value="#153053"/>
+   <Setter Property="Foreground" Value="{StaticResource Secondary}"/>
+   <Setter Property="Padding" Value="8,0"/>
    <Setter Property="FontWeight" Value="SemiBold"/>
-   <Setter Property="BorderBrush" Value="#2D3D50"/>
+   <Setter Property="BorderBrush" Value="#284764"/>
    <Setter Property="BorderThickness" Value="0,0,0,1"/>
   </Style>
   <Style TargetType="DataGridCell">
@@ -91,63 +79,89 @@
     </ControlTemplate></Setter.Value>
    </Setter>
    <Style.Triggers>
-    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#304C60"/><Setter Property="Foreground" Value="#FFFFFF"/></Trigger>
+    <Trigger Property="IsSelected" Value="True"><Setter Property="Background" Value="#085269"/><Setter Property="Foreground" Value="#FFFFFF"/></Trigger>
    </Style.Triggers>
   </Style>
+  </ResourceDictionary>
  </Window.Resources>
-<Grid Margin="22,18">
+<Grid x:Name="Dashboard" Margin="22,18">
     <Grid.RowDefinitions>
      <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
      <RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
-    <DockPanel Margin="0,0,0,15">
+    <DockPanel x:Name="TopBar" Margin="0,0,0,16">
      <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-      <Button x:Name="ToggleButton" Content="Запустить" Background="#176A65" BorderBrush="#2E8D82" Click="Toggle_Click"/>
-      <Button x:Name="CheckButton" Content="Проверить" IsEnabled="False" Click="Check_Click" ToolTip="Проверить счётчик и базу стран на этом компьютере"/>
+      <Button x:Name="ToggleButton" Content="Запустить" Style="{StaticResource ActionButton}" Click="Toggle_Click"/>
+      <Button x:Name="CheckButton" Content="Проверить" Foreground="{StaticResource Mint}" IsEnabled="False" Click="Check_Click" ToolTip="Проверить счётчик и базу стран на этом компьютере"/>
       <Button x:Name="UpdateButton" Content="Обновить GeoIP" Click="Update_Click"/>
       <Button x:Name="ImportButton" Content="Импорт" Click="Import_Click"/>
       <Button Content="CSV" Click="Export_Click"/>
       <Button Content="Настройки" Click="Settings_Click"/>
       <Button Content="В трей" Click="Tray_Click"/>
      </StackPanel>
-     <StackPanel>
-      <TextBlock FontSize="27" FontWeight="Bold"><Run Foreground="#45D4B6" Text="Байт"/><Run Text="Дозор"/></TextBlock>
-      <TextBlock x:Name="StatusText" Foreground="#9DAFC3" Text="Подготовка…" Margin="0,3,0,0"/>
+     <Viewbox Width="58" Height="58" Margin="0,0,12,0" IsHitTestVisible="False">
+      <Grid Width="100" Height="100" ClipToBounds="True">
+       <Image x:Name="Owl" Source="/ByteDozor;component/Assets/Owl.png" RenderOptions.BitmapScalingMode="HighQuality"/>
+       <Grid>
+        <Grid.OpacityMask><ImageBrush ImageSource="/ByteDozor;component/Assets/Owl.png"/></Grid.OpacityMask>
+        <Rectangle Width="38" Margin="-44,0,0,0" HorizontalAlignment="Left" x:Name="Scan">
+         <Rectangle.RenderTransform><TranslateTransform/></Rectangle.RenderTransform>
+         <Rectangle.Fill>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="1,0.06">
+           <GradientStop Offset="0" Color="#00B7FFFB"/>
+           <GradientStop Offset="0.54" Color="#85EDFFFF"/>
+           <GradientStop Offset="1" Color="#00B7FFFB"/>
+          </LinearGradientBrush>
+         </Rectangle.Fill>
+        </Rectangle>
+       </Grid>
+       <Canvas x:Name="Glints" Opacity="0">
+        <Path Fill="White" Data="M35,36 L36,42 41,43 36,44 35,50 34,44 29,43 34,42 Z M71,36 L72,42 77,43 72,44 71,50 70,44 65,43 70,42 Z"/>
+       </Canvas>
+      </Grid>
+     </Viewbox>
+     <StackPanel VerticalAlignment="Center">
+      <TextBlock FontSize="27" FontWeight="Bold"><Run Foreground="{StaticResource Mint}" Text="Байт"/><Run Text="Дозор"/></TextBlock>
+      <DockPanel Margin="1,3,0,0">
+       <Ellipse x:Name="StatusDot" Width="7" Height="7" Fill="{StaticResource Amber}" Margin="0,0,7,0"/>
+       <TextBlock x:Name="StatusText" Foreground="{StaticResource Secondary}" Text="Подготовка…"/>
+      </DockPanel>
      </StackPanel>
     </DockPanel>
-      <Grid Grid.Row="1" Margin="0,0,0,16">
+      <Grid x:Name="Metrics" Grid.Row="1" Margin="0,0,0,16">
    <Grid.ColumnDefinitions>
     <ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/>
    </Grid.ColumnDefinitions>
    <Border Style="{StaticResource Card}">
-    <StackPanel><TextBlock Style="{StaticResource MetricLabel}" Text="Зарубежный"/><TextBlock x:Name="ForeignText" Foreground="#FFA96A" Style="{StaticResource MetricValue}" Text="0 Б"/></StackPanel>
+    <StackPanel><DockPanel><TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" Foreground="{StaticResource Amber}" Text="&#xE774;"/><TextBlock Style="{StaticResource MetricLabel}" Text="Зарубежный"/></DockPanel><TextBlock x:Name="ForeignText" Foreground="{StaticResource Amber}" Style="{StaticResource MetricValue}" Text="0 Б"/></StackPanel>
    </Border>
    <Border Grid.Column="1" Style="{StaticResource Card}">
-    <StackPanel><TextBlock Style="{StaticResource MetricLabel}" Text="Россия"/><TextBlock x:Name="RussiaText" Foreground="#45D4B6" Style="{StaticResource MetricValue}" Text="0 Б"/></StackPanel>
+    <StackPanel><DockPanel><TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" Foreground="{StaticResource Mint}" Text="&#xE707;"/><TextBlock Style="{StaticResource MetricLabel}" Text="Россия"/></DockPanel><TextBlock x:Name="RussiaText" Foreground="{StaticResource Mint}" Style="{StaticResource MetricValue}" Text="0 Б"/></StackPanel>
    </Border>
    <Border Grid.Column="2" Style="{StaticResource Card}">
-    <StackPanel><TextBlock Style="{StaticResource MetricLabel}" Text="Локальный"/><TextBlock x:Name="LocalText" Foreground="#81B5F4" Style="{StaticResource MetricValue}" Text="0 Б"/></StackPanel>
+    <StackPanel><DockPanel><TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" Foreground="{StaticResource Cyan}" Text="&#xE839;"/><TextBlock Style="{StaticResource MetricLabel}" Text="Локальный"/></DockPanel><TextBlock x:Name="LocalText" Foreground="{StaticResource Cyan}" Style="{StaticResource MetricValue}" Text="0 Б"/></StackPanel>
    </Border>
    <Border Grid.Column="3" Style="{StaticResource Card}">
-    <StackPanel><TextBlock Style="{StaticResource MetricLabel}" Text="Не определён"/><TextBlock x:Name="UnknownText" Foreground="#C6B6F1" Style="{StaticResource MetricValue}" Text="0 Б"/></StackPanel>
+    <StackPanel><DockPanel><TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" Foreground="{StaticResource Secondary}" Text="&#xE9CE;"/><TextBlock Style="{StaticResource MetricLabel}" Text="Не определён"/></DockPanel><TextBlock x:Name="UnknownText" Foreground="#B3C9E1" Style="{StaticResource MetricValue}" Text="0 Б"/></StackPanel>
    </Border>
-   <Border Grid.Column="4" Style="{StaticResource Card}" Margin="0">
-    <StackPanel><TextBlock Style="{StaticResource MetricLabel}" Text="Всего"/><TextBlock x:Name="TotalText" Style="{StaticResource MetricValue}" Text="0 Б"/></StackPanel>
+   <Border Grid.Column="4" Style="{StaticResource Card}" Margin="0" BorderBrush="#137277">
+     <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#08464F" Offset="0"/><GradientStop Color="#0B2A44" Offset="1"/></LinearGradientBrush></Border.Background>
+    <StackPanel><DockPanel><TextBlock DockPanel.Dock="Right" FontFamily="Segoe MDL2 Assets" FontSize="17" VerticalAlignment="Center" Foreground="{StaticResource Mint}" Text="&#xE9D2;"/><TextBlock Style="{StaticResource MetricLabel}" Text="Всего"/></DockPanel><TextBlock x:Name="TotalText" Style="{StaticResource MetricValue}" Text="0 Б"/></StackPanel>
    </Border>
 
-    </Grid><Grid Grid.Row="2" Margin="0,0,0,16">
+    </Grid><Grid x:Name="Summary" Grid.Row="2" Margin="0,0,0,16">
      <Grid.ColumnDefinitions><ColumnDefinition Width="1.75*"/><ColumnDefinition/></Grid.ColumnDefinitions>
      <Border Style="{StaticResource Card}">
       <Grid>
-       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="92"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
        <DockPanel>
-        <TextBlock DockPanel.Dock="Right" x:Name="TransferText" Foreground="#9DAFC3" FontSize="13"/>
+        <TextBlock DockPanel.Dock="Right" x:Name="TransferText" Foreground="{StaticResource Mint}" FontSize="13"/>
         <TextBlock x:Name="ChartTitle" Text="Зарубежный трафик" FontWeight="SemiBold" FontSize="15"/>
        </DockPanel>
-       <UniformGrid Grid.Row="1" Margin="0,10,0,6" x:Name="Bars" Rows="1"/>
+       <UniformGrid Grid.Row="1" Margin="0,10,0,6" x:Name="Bars" Rows="1" Height="76"/>
        <DockPanel Grid.Row="2">
-        <TextBlock x:Name="ChartEnd" DockPanel.Dock="Right" Foreground="#9DAFC3"/>
-        <TextBlock x:Name="ChartStart" Foreground="#9DAFC3"/>
+        <TextBlock x:Name="ChartEnd" DockPanel.Dock="Right" Foreground="{StaticResource Secondary}"/>
+        <TextBlock x:Name="ChartStart" Foreground="{StaticResource Secondary}"/>
        </DockPanel>
       </Grid>
      </Border>
@@ -158,17 +172,16 @@
         <TextBlock Text="Лимит за месяц" FontSize="15" FontWeight="SemiBold"/>
        </DockPanel>
        <TextBlock x:Name="LimitText" FontSize="21" FontWeight="SemiBold" Margin="0,5,0,7"/>
-       <ProgressBar x:Name="LimitBar" Height="7" Background="#304157" BorderThickness="0" Foreground="#45D4B6"/>
+       <ProgressBar x:Name="LimitBar" Height="7" Background="#203959" BorderThickness="0" Foreground="{StaticResource Mint}"/>
        <TextBlock x:Name="ForecastText" Margin="0,9,0,2" Foreground="#C6D4E5"/>
-       <TextBlock x:Name="CycleText" Foreground="#9DAFC3"/>
+       <TextBlock x:Name="CycleText" Foreground="{StaticResource Secondary}"/>
       </StackPanel>
      </Border>
     </Grid>
-      <DockPanel Grid.Row="3" Margin="0,0,0,12">
+      <DockPanel x:Name="Filters" Grid.Row="3" Margin="0,0,0,12">
    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
     <TextBlock Text="Поиск" Foreground="{StaticResource Secondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
     <TextBox x:Name="SearchBox" Width="145" VerticalContentAlignment="Center" Padding="8" Margin="0,0,6,0"
-             Background="#192330" BorderBrush="#3A4C62" Foreground="White" CaretBrush="White"
              ToolTip="Поиск приложения" TextChanged="Filters_Changed"/>
     <ComboBox x:Name="PeriodBox" Width="135" Height="34" VerticalContentAlignment="Center" SelectedIndex="2" SelectionChanged="Filters_Changed">
      <ComboBoxItem Content="Сегодня"/>
@@ -176,7 +189,7 @@
      <ComboBoxItem Content="Этот месяц"/>
      <ComboBoxItem Content="Вся история"/>
     </ComboBox>
-    <CheckBox x:Name="ForeignOnly" Content="С зарубежным трафиком" Foreground="#DFE9F3" Margin="12,0,0,0"
+    <CheckBox x:Name="ForeignOnly" Content="С зарубежным трафиком" Foreground="{StaticResource Primary}" Margin="12,0,0,0"
              VerticalAlignment="Center" Checked="Filters_Changed" Unchecked="Filters_Changed"/>
    </StackPanel>
    <StackPanel Orientation="Horizontal"><TextBlock FontSize="18" FontWeight="SemiBold" Text="Приложения" VerticalAlignment="Center"/><Button Content="Лимит и правила" x:Name="AppButton" Padding="9,5" Margin="12,0,0,0" Click="App_Click"/></StackPanel>
@@ -185,20 +198,39 @@
    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="270"/></Grid.ColumnDefinitions>
    <DataGrid x:Name="AppGrid" SelectionChanged="AppGrid_SelectionChanged">
     <DataGrid.Columns>
-     <DataGridTemplateColumn Header="Приложение" SortMemberPath="App" Width="1.65*" MinWidth="120"><DataGridTemplateColumn.CellTemplate><DataTemplate><DockPanel ToolTip="{Binding Exe}"><Image Width="18" Height="18" Source="{Binding Icon}" Margin="0,0,8,0"/><TextBlock Text="{Binding App}" VerticalAlignment="Center"/></DockPanel></DataTemplate></DataGridTemplateColumn.CellTemplate></DataGridTemplateColumn>
-     <DataGridTextColumn Header="Зарубежный" Binding="{Binding Foreign, Converter={StaticResource Bytes}}" Width="*"/>
+     <DataGridTemplateColumn Header="Приложение" SortMemberPath="App" Width="1.65*" MinWidth="120">
+      <DataGridTemplateColumn.CellTemplate>
+       <DataTemplate>
+        <DockPanel ToolTip="{Binding Exe}">
+         <Grid Width="18" Height="18" Margin="0,0,8,0">
+          <Image Source="{Binding Icon}"/>
+          <TextBlock Foreground="{StaticResource Cyan}" FontFamily="Segoe MDL2 Assets" FontSize="16" HorizontalAlignment="Center" VerticalAlignment="Center" Text="&#xE8A5;">
+           <TextBlock.Style>
+            <Style TargetType="TextBlock">
+             <Setter Property="Visibility" Value="Collapsed"/>
+             <Style.Triggers><DataTrigger Binding="{Binding Icon}" Value="{x:Null}"><Setter Property="Visibility" Value="Visible"/></DataTrigger></Style.Triggers>
+            </Style>
+           </TextBlock.Style>
+          </TextBlock>
+         </Grid>
+         <TextBlock Text="{Binding App}" VerticalAlignment="Center"/>
+        </DockPanel>
+       </DataTemplate>
+      </DataGridTemplateColumn.CellTemplate>
+     </DataGridTemplateColumn>
+     <DataGridTextColumn Header="Зарубежный" MinWidth="103" Binding="{Binding Foreign, Converter={StaticResource Bytes}}" Width="*"/>
      <DataGridTextColumn Header="Россия" Binding="{Binding Russia, Converter={StaticResource Bytes}}" Width="*"/>
      <DataGridTextColumn Header="Локальный" Binding="{Binding Local, Converter={StaticResource Bytes}}" Width="*"/>
-     <DataGridTextColumn Header="Не определён" Binding="{Binding Unknown, Converter={StaticResource Bytes}}" Width="*"/>
+     <DataGridTextColumn Header="Не определён" MinWidth="111" Binding="{Binding Unknown, Converter={StaticResource Bytes}}" Width="*"/>
      <DataGridTextColumn Header="Всего" Binding="{Binding Total, Converter={StaticResource Bytes}}" Width="*"/>
     </DataGrid.Columns>
    </DataGrid>
-   <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0" Padding="12">
+   <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0" Padding="10">
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
      <TextBlock FontWeight="SemiBold" FontSize="15" Text="Страны и направления"/>
-     <TextBlock Grid.Row="1" x:Name="DetailTitle" Foreground="{StaticResource Secondary}" FontSize="12" Margin="0,5,0,12" Text="Все приложения"/>
-     <DataGrid Grid.Row="2" x:Name="CountryGrid" RowHeight="34" ColumnHeaderHeight="34" FontSize="12">
+     <TextBlock Grid.Row="1" x:Name="DetailTitle" Foreground="{StaticResource Secondary}" FontSize="12" Margin="0,3,0,8" Text="Все приложения"/>
+     <DataGrid Grid.Row="2" x:Name="CountryGrid" RowHeight="30" ColumnHeaderHeight="30" FontSize="12">
       <DataGrid.Columns>
        <DataGridTextColumn Header="Страна" Binding="{Binding Country}" Width="0.7*"/>
        <DataGridTextColumn Header="↑ Отпр." Binding="{Binding Sent, Converter={StaticResource Bytes}}" Width="*"/>
@@ -210,15 +242,15 @@
    </Border>
   </Grid>
 
-    <Grid Grid.Row="5" Margin="0,12,0,0">
+    <Grid x:Name="Footnote" Grid.Row="5" Margin="0,12,0,0">
      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <StackPanel>
       <TextBlock x:Name="GeoText" Foreground="#B4C7E0"/>
-      <TextBlock x:Name="HintText" FontSize="12" Foreground="#FFA96A" TextWrapping="Wrap"/>
+      <TextBlock x:Name="HintText" FontSize="12" Foreground="{StaticResource Secondary}" TextWrapping="Wrap"/>
      </StackPanel>
      <StackPanel Grid.Column="1" HorizontalAlignment="Right">
-      <TextBlock x:Name="CountText" Foreground="#9DAFC3" HorizontalAlignment="Right"/>
-      <TextBlock Text="БайтДозор 0.2.1   ·   IP Geolocation by DB-IP.com (CC BY 4.0)" Foreground="#9DAFC3" HorizontalAlignment="Right"/>
+      <TextBlock x:Name="CountText" Foreground="{StaticResource Secondary}" HorizontalAlignment="Right"/>
+      <TextBlock Text="БайтДозор 0.2.2   ·   IP Geolocation by DB-IP.com (CC BY 4.0)" Foreground="{StaticResource Secondary}" HorizontalAlignment="Right"/>
      </StackPanel>
     </Grid>
   </Grid>

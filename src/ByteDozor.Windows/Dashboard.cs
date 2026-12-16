@@ -8,8 +8,8 @@ namespace ByteDozor.Windows;
 
 public partial class MainWindow
 {
-    private static readonly SolidColorBrush Amber=new(Color.FromRgb(255,169,106));
-    private static readonly SolidColorBrush Mint=new(Color.FromRgb(69,212,182));
+    private Brush Amber=>(Brush)FindResource("Amber");
+    private Brush Mint=>(Brush)FindResource("Mint");
     private void DrawBudget(Budget b)
     {
         CycleText.Text=$"{b.Start:dd.MM.yyyy} — {b.End:dd.MM.yyyy}";
@@ -40,14 +40,15 @@ public partial class MainWindow
         ChartStart.Text=hours?"00:00":first.ToString("dd.MM.yyyy");
         ChartEnd.Text=hours?"23:59":today.ToString("dd.MM.yyyy");
         if(hours && foreign.Any(r=>r.Hour<0)) ChartStart.Text+="   ·   История без времени не показана";
-        if(values.All(n=>n==0)) {Bars.Children.Add(new TextBlock{Text="Нет данных за выбранный период",HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Foreground=Brushes.LightSlateGray});return;}
+        if(values.All(n=>n==0)) {Bars.Children.Add(new TextBlock{Text="Нет данных за выбранный период",HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Foreground=(Brush)FindResource("Secondary")});return;}
+        var fill=(Brush)FindResource("ChartFill");
         for(int i=0;i<values.Length;i++)
         {
             int j=i;
             var day=first.AddDays(hours?0:i*step);
             var end=DateOnly.FromDayNumber(Math.Min(day.DayNumber+step-1,today.DayNumber));
             var label=hours?$"{j:00}:00":step==1?$"{day:dd.MM}":$"{day:dd.MM} — {end:dd.MM}";
-            var bar=new Border{Background=Amber,VerticalAlignment=VerticalAlignment.Bottom,Height=Math.Max(2,76d*values[i]/max),
+            var bar=new Border{Background=fill,VerticalAlignment=VerticalAlignment.Bottom,Height=Math.Max(2,76d*values[i]/max),
                 CornerRadius=new CornerRadius(3,3,0,0),Opacity=values[i]>0?1:.25,Margin=new Thickness(2,0,2,0)};
             Bars.Children.Add(new Border{Child=bar,Background=Brushes.Transparent,ToolTip=$"{label}  ·  {Format(values[i])}"});
         }
