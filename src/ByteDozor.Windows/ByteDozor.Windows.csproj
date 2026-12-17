@@ -16,6 +16,7 @@
     <EmbeddedResource Include="Assets\oui.tsv.gz" LogicalName="ByteDozor.Oui" />
     <EmbeddedResource Include="Assets\asn.csv.gz" LogicalName="ByteDozor.Asn" />
     <EmbeddedResource Include="Assets\World.json" LogicalName="ByteDozor.World" />
+    <EmbeddedResource Include="Assets\UpdatePublic.txt" LogicalName="ByteDozor.UpdatePublic" />
     <EmbeddedResource Include="Assets\BrowserDomains.txt.gz" LogicalName="ByteDozor.BrowserDomains" />
     <EmbeddedResource Include="Assets\AdAway.txt" LogicalName="ByteDozor.AdAway" />
     <EmbeddedResource Include="Assets\countries.csv.gz" LogicalName="ByteDozor.Countries" />

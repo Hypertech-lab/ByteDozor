@@ -31,8 +31,8 @@
     <DockPanel Margin="0,0,0,6"><ComboBox DockPanel.Dock="Right" x:Name="Appearance" Width="150" Height="32">
      <ComboBoxItem Content="Ночная"/><ComboBoxItem Content="AMOLED"/><ComboBoxItem Content="Светлая"/>
     </ComboBox><TextBlock Text="Тема оформления"/></DockPanel>
-    <CheckBox x:Name="Updates" Content="Проверять обновления при запуске через bytedozor.ru"
-              ToolTip="Запрос версии на bytedozor.ru. В неподписанных сборках установка выполняется вручную."/>
+    <CheckBox x:Name="Updates" Content="Проверять обновления при запуске и каждые 6 часов"
+              ToolTip="БайтДозор проверяет версию на bytedozor.ru и сообщает о новых выпусках."/>
     <CheckBox x:Name="Morning" Content="Показывать ночной отчёт после 07:00"/>
     <CheckBox x:Name="Speed" Content="Показывать скорость при наведении на сову в трее"/>
     <CheckBox x:Name="Private" Content="Скрыть IP в шапке и отключить просмотр адресов в эфире"/>

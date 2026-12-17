@@ -21,6 +21,7 @@ tag = catalog['tag_name']
 installer = f"releases/{tag}/ByteDozor-Setup-{tag[1:]}.exe"
 assert catalog['assets'] == [{'name': Path(installer).name, 'state': 'uploaded'}]
 assert (root / installer).is_file()
+assert set(catalog['update']) == {'payload', 'signature'}
 
 
 class Scan(HTMLParser):
@@ -66,6 +67,7 @@ for url in pages:
             manifest = json.loads(zipped.read('manifest.json'))
             assert package.name == 'ByteDozor-Shield-' + manifest['version'] + '.zip'
             assert manifest['permissions'] == ['storage'] and manifest['manifest_version'] == 3
+            assert manifest['content_scripts'][0]['matches'] == ['https://*/*', 'http://*/*']
         assert 'href="licenses/"' in footer
         assert graph[1]['downloadUrl'] == site + installer
         assert any(a.get('href') == installer for t, a in page.tags if t == 'a')

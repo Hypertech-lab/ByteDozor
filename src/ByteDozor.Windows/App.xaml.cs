@@ -5,6 +5,7 @@ namespace ByteDozor.Windows;
 public partial class App : Application
 {
     private Mutex? instanceMutex;
+    internal static FileStream? PendingSetup;
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
@@ -57,6 +58,18 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         instanceMutex?.Dispose();
+        if(PendingSetup is {} setup)
+        {
+            using(setup)
+            {
+                try
+                {
+                    using var installer=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(setup.Name)
+                        {UseShellExecute=false,WorkingDirectory=Paths.Installed});
+                }
+                catch(Exception ex){MessageBox.Show("Не удалось запустить установщик. "+ex.Message,"БайтДозор");}
+            }
+        }
         base.OnExit(e);
     }
 }

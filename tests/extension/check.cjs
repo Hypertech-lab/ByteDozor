@@ -7,7 +7,7 @@ const manifest = JSON.parse(read('manifest.json'));
 assert.equal(manifest.manifest_version, 3);
 assert.deepEqual(manifest.permissions, ['storage']);
 assert(!manifest.host_permissions && !manifest.background);
-assert(manifest.content_scripts[0].matches.every(p => /^https:\/\/(www\.)?(ya|yandex)\.ru\/search\*$/.test(p)));
+assert.deepEqual(manifest.content_scripts[0].matches, ['https://*/*','http://*/*']);
 assert(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/.test(read('shield.js') + read('popup.js')));
 const page = '<form><label>Реклама</label></form><div class="content__left"><ul id="search-result">' +
     '<li class="serp-item" id="first"><h2>Реклама</h2><div class="OrganicText"><span>Реклама</span></div></li>' +
@@ -104,4 +104,40 @@ async function run(host) {
     win.close();
     console.log('PASS',host,'banner, recommendations, organic results, updates, picker, reset, navigation, popup and toggle');
 }
-(async () => {for (const host of ['yandex.ru','ya.ru']) await run(host);})().catch(e => {console.error(e);process.exitCode=1;});
+async function generic(url) {
+    const dom = new JSDOM('<style>'+read('shield.css')+'</style><body><main><h1>Реклама</h1>'+
+        '<article class="Mkb"><a href="/yabs/">Обычная статья</a></article>'+
+        '<form class="ad-slot"><input></form><div class="ad-container"><textarea></textarea></div>'+
+        '<div id="adfox_123"></div><ins class="adsbygoogle"></ins>'+
+        '<iframe src="https://ads.doubleclick.net/banner"></iframe>'+
+        '<iframe src="https://doubleclick.net.example.org/"></iframe>'+
+        '<article id="promo"><b class="sponsored-label">Sponsored</b><img><a>Visit</a></article>'+
+        '<article id="story"><span>Реклама</span><a>Новости</a></article></main>',{url,runScripts:'outside-only'});
+    const w=dom.window, doc=w.document;
+    let listener;
+    w.chrome={storage:{local:{get:(_,cb)=>cb({enabled:true})},onChanged:{addListener(){}}},
+        runtime:{id:'test',onMessage:{addListener:fn=>{listener=fn;}}}};
+    w.eval(read('shield.js'));
+    const marked=()=>[...doc.querySelectorAll('[data-bytedozor-hidden]')].map(n=>n.id || n.tagName);
+    assert.deepEqual(marked(),['adfox_123','INS','IFRAME','promo']);
+    assert(!doc.querySelectorAll('iframe')[1].hasAttribute('data-bytedozor-hidden'));
+    const node=doc.createElement('div');
+    doc.body.append(node);
+    node.dataset.adSlot='123';
+    await wait(230);
+    assert.equal(marked().length,5);
+    delete node.dataset.adSlot;
+    await wait(230);
+    assert.equal(marked().length,4);
+    const send = data=>listener(data,{id:'test'},()=>{});
+    send({type:'pick'});doc.querySelector('#story a').click();
+    assert(marked().includes('story'));
+    send({type:'configure',enabled:false});
+    assert.equal(marked().length,0);
+    w.close();
+    console.log('PASS',url,'slots, frames, labels, organic content, dynamic changes, picker and switch');
+}
+(async () => {
+    for (const host of ['yandex.ru','ya.ru']) await run(host);
+    for (const url of ['https://news.example.org/search/','http://shop.example.org/','https://yandex.ru/maps/']) await generic(url);
+})().catch(e => {console.error(e);process.exitCode=1;});

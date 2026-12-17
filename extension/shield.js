@@ -20,7 +20,44 @@
     const action = 'a,button,[role="button"],[role="link"]';
     const text = value => (value || '').replace(/[\s\u200b-\u200f\u00ad\ufeff]/g, '').toLowerCase();
     const isLabel = value => /^(?:[рp][еe][кk]л[аa][мm][аa]|яндекс\.директ|спонсировано|sponsored)$/.test(text(value));
-    const isSearch = () => /^\/search(?:\/|$)/.test(location.pathname);
+    const isSearch = () => /^(?:www\.)?(?:yandex|ya)\.ru$/.test(location.hostname) && /^\/search(?:\/|$)/.test(location.pathname);
+    const slots = [
+        'ins.adsbygoogle', '[data-ad-slot]', '[data-ad-client]', '[data-ad-unit]', '[data-advertisement]',
+        '[id^="div-gpt-ad-"]', '[id^="yandex_rtb_"]', '[id^="adfox_"]', '[id^="google_ads_iframe_"]',
+        '.ad-slot', '.ads-slot', '.ad-container', '.ad-wrapper', '.ad-unit', '.ad-banner', '.advertisement',
+        '.adsbygoogle', '.adsbox', '.ad-placement', '.ads-block', '.adfox', '.yandex-rtb',
+        '.reklama', '.reklama-block', '.b-adv', '.advertising-banner', '#ad-banner', '#ad-container',
+        'iframe[id^="google_ads_"]', 'iframe[name^="google_ads_"]',
+        'iframe[title="Advertisement" i]', 'iframe[title="Реклама"]'
+    ].join(',');
+    const frames = /(^|\.)(?:doubleclick\.net|googlesyndication\.com|adfox\.ru|yandexadexchange\.net|ads\.adfox\.ru|ads\.vk\.com|an\.yandex\.ru|ad\.mail\.ru)$/i;
+    const protectedArea = 'main, [role="main"], header, footer, nav, form, [contenteditable]:not([contenteditable="false"]), [role="dialog"], h1, input, textarea, select';
+    const candidates = slots + ',iframe[src],div[aria-label],section[aria-label],article[aria-label],[data-ad-label],.ad-label,.advertisement-label,.sponsored-label';
+    function genericTarget(node) {
+        if (node.matches(slots)) return true;
+        if (node.matches('iframe[src]')) {
+            try { return frames.test(new URL(node.getAttribute('src'), document.baseURI).hostname); }
+            catch { return false; }
+        }
+        return (isLabel(node.getAttribute('aria-label')) || /^(?:ad|advertisement)$/i.test(node.getAttribute('aria-label') || ''))
+            && !!node.querySelector(media + ',' + action);
+    }
+    function genericSafe(node) {
+        return safe(node) && !node.matches(protectedArea) && !node.querySelector(protectedArea)
+            && !node.closest('form,nav,[contenteditable]:not([contenteditable="false"])');
+    }
+    function scan(scope, found) {
+        function visit(node) {
+            if (genericTarget(node) && genericSafe(node)) found.add(node);
+            else if (node.matches('[data-ad-label],.ad-label,.advertisement-label,.sponsored-label') && isLabel(node.textContent)) {
+                const box = node.closest('article,li,[role="listitem"],.card,.banner');
+                if (box && genericSafe(box) && box.querySelector(media) && box.querySelector(action)) found.add(box);
+            }
+        }
+        if (scope.matches?.(candidates)) visit(scope);
+        for (const node of scope.querySelectorAll(candidates)) visit(node);
+    }
+    const dirty = new Set();
     let enabled = true;
     let active = false;
     let timer;
@@ -86,16 +123,26 @@
         return found;
     }
 
-    function refresh() {
+    function refresh(full = true) {
         clearTimeout(timer);
         timer = undefined;
         if (currentURL !== location.href) {
             currentURL = location.href;
+            full = true;
             manual.clear();
             stopPicking();
         }
-        active = enabled && isSearch();
-        const next = active ? findAds() : new Set();
+        active = enabled;
+        const search = isSearch();
+        const next = active && search ? findAds() : new Set();
+        if (active) {
+            if (full || search || dirty.size > 80) scan(document, next);
+            else {
+                for (const node of marked) if (node.isConnected) dirty.add(node);
+                for (const node of dirty) if (node.isConnected) scan(node, next);
+            }
+        }
+        dirty.clear();
         for (const node of manual) {
             if (active && node.isConnected && safe(node)) next.add(node);
             else manual.delete(node);
@@ -110,15 +157,28 @@
     }
 
     function schedule() {
-        if (enabled && timer === undefined) timer = setTimeout(refresh, 120);
+        if (enabled && timer === undefined) timer = setTimeout(() => refresh(false), 120);
     }
-    const observer = new MutationObserver(schedule);
+    const observer = new MutationObserver(changes => {
+        if (!window.document?.documentElement) return;
+        if (!isSearch()) for (const change of changes) {
+            if (dirty.size > 80) break;
+            const target = change.target.nodeType === 1 ? change.target : change.target.parentElement;
+            if (!target) continue;
+            const container = target.closest('article,li,[role="listitem"],.card,.banner,[aria-label]');
+            if (container) dirty.add(container);
+            if (change.type === 'attributes') dirty.add(target);
+            for (const node of change.addedNodes) if (node.nodeType === 1) dirty.add(node);
+        }
+        if (dirty.size || marked.size || isSearch() || currentURL !== location.href) schedule();
+    });
     function configure(value) {
         enabled = value;
         observer.disconnect();
         if (enabled) observer.observe(document.documentElement, {
             subtree: true, childList: true, characterData: true, attributes: true,
-            attributeFilter: ['class', 'aria-label', 'data-fast-name', 'href', 'title']
+            attributeFilter: ['class', 'id', 'aria-label', 'data-fast-name', 'href', 'title', 'src', 'name',
+                'data-ad-slot', 'data-ad-client', 'data-ad-unit', 'data-advertisement', 'data-ad-label']
         });
         else stopPicking();
         refresh();
@@ -190,7 +250,7 @@
     }
 
     chrome.runtime.onMessage.addListener((message, sender, respond) => {
-        if (sender.id !== chrome.runtime.id || !isSearch()) return;
+        if (sender.id !== chrome.runtime.id) return;
         if (message.type === 'configure' && typeof message.enabled === 'boolean') configure(message.enabled);
         if (message.type === 'reset') manual.clear();
         refresh();

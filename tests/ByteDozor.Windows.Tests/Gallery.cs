@@ -66,6 +66,15 @@ internal static partial class Program
             Console.WriteLine("Rendered "+name);
         }
 
+        var preview=new UpdatePackage("ByteDozor-win-x64","0.24.0",81800000,"",[
+            "Проверка обновлений при запуске и каждые 6 часов.",
+            "Напоминания о новых версиях и возможность пропустить выпуск.",
+            "Проверка подписи выпуска и резервная копия перед установкой."]);
+        var update=new UpdateWindow(preview,()=>Task.CompletedTask,new Version(0,23,0))
+            {Opacity=0,ShowInTaskbar=false,ShowActivated=false,WindowStyle=WindowStyle.None};
+        update.Show();
+        Capture(update,"update");
+        update.Close();
         // Show() on MainWindow starts monitoring, so render its content off-screen.
         var main=new MainWindow{Width=1340};
         main.StatusDot.Fill=(Brush)main.FindResource("Mint");

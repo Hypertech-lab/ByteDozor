@@ -71,13 +71,8 @@ internal partial class CenterWindow
             _=Dispatcher.BeginInvoke(new Action(Close));
         }
         var update=Btn("Проверить и обновить",async ()=>{
-            if(!Confirm("Запросить выпуск на bytedozor.ru? Перед установкой будет создана копия данных. Подписанный установщик запустится при выходе."))return;
-            var next=await ReleaseCheck.Fetch(stop.Token);
-            if(next<=ReleaseCheck.Current){Status.Text="Установлена актуальная версия.";return;}
-            await Backup();
-            Status.Text=await SecureUpdate.Prepare(next,stop.Token)?"Обновление подготовлено. Выйдите из программы для установки.":"Установщик не прошёл проверку.";
+            if(Owner is MainWindow main)Status.Text=await main.ManualUpdate(this,stop.Token);
         });
-        update.IsEnabled=SecureUpdate.Available;
         Page(Card("Резервная копия и перенос",Hint("Копия включает базу трафика и настройки. Файл переноса содержит настройки, пути программ и списки Щита. Храните его в защищённом месте."),
             Line(Btn("Создать копию",async ()=>{await Backup();Status.Text="Сохранено в "+paths.Root;},true),Btn("Вернуть настройки",()=>Restore(Path.Combine(paths.Root,"restore.json")))),
             Line(Act("Экспорт настроек",()=>{
@@ -97,7 +92,7 @@ internal partial class CenterWindow
                     }
                     Options.KeepDays=value;Save();
                 }))),
-            Card("Обновление и возврат",Hint("Версия "+ReleaseCheck.Current+(update.IsEnabled?" · доступна установка подписанных выпусков.":" · автоматическая установка недоступна в этой сборке.")),
+            Card("Обновление и возврат",Hint("Версия "+ReleaseCheck.Current+" · Перед установкой проверяются подпись выпуска и контрольная сумма."),
                 update,Hint("Для возврата на 0.15.0 используйте мастер ByteDozor-Rollback-0.15.0.exe из выпуска вашей версии. Сохраните настройки заранее. Новые функции не будут доступны в предыдущей версии.")));
     }
 }

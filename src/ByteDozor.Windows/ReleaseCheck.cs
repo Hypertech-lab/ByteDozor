@@ -25,7 +25,7 @@ internal static class ReleaseCheck
         }
         return best??throw new InvalidDataException("Нет доступных установщиков.");
     }
-    internal static async Task<Version> Fetch(CancellationToken token)
+    internal static async Task<(Version Version,UpdatePackage? Package)> Fetch(CancellationToken token)
     {
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
@@ -33,26 +33,105 @@ internal static class ReleaseCheck
         client.DefaultRequestHeaders.UserAgent.ParseAdd("ByteDozor/"+Current);
         using var response=await client.GetAsync(RussiaNetwork.Releases+"index.json",timeout.Token);
         response.EnsureSuccessStatusCode();
-        return Latest(await response.Content.ReadAsStringAsync(timeout.Token));
+        var text=await response.Content.ReadAsStringAsync(timeout.Token);
+        var version=Latest(text);
+        return (version,version>Current?UpdatePackage.Parse(text,version):null);
     }
 }
 public partial class MainWindow
 {
+    private DateTimeOffset nextUpdate;
+    private bool checkingUpdate,updateDialog,autoPrepared;
+    private UpdatePackage? pending;
+    private string announced="";
+    private void PollUpdates()
+    {
+        if(!ready || closing.IsCancellationRequested || checkingUpdate || updateDialog || autoPrepared || App.PendingSetup!=null)return;
+        if(!settings.CheckUpdates){nextUpdate=default;pending=null;announced="";return;}
+        var now=DateTimeOffset.UtcNow;
+        if(now>=nextUpdate)
+        {
+            nextUpdate=now+UpdateSchedule.Interval;
+            _=CheckForUpdateAsync();
+            return;
+        }
+        if(pending is not {} package || game.Quiet || !UpdateSchedule.Notify(settings,package.Version,now))return;
+        if(announced!=package.Version)
+        {
+            announced=package.Version;
+            desk.Note("Обновления","Доступен БайтДозор "+package.Version,"Откройте программу, чтобы посмотреть изменения.");
+            if(!IsActive)tray.ShowBalloonTip(8000,"Доступен БайтДозор "+package.Version,
+                "Откройте БайтДозор для просмотра изменений и установки.",Forms.ToolTipIcon.Info);
+        }
+        if(IsActive && IsVisible && IsEnabled && WindowState!=WindowState.Minimized && !opening)
+            ShowUpdate(this,package);
+    }
     private async Task CheckForUpdateAsync()
     {
+        checkingUpdate=true;
         try
         {
-            var version=await ReleaseCheck.Fetch(closing.Token);
-            if(version>ReleaseCheck.Current && !closing.IsCancellationRequested)desk.Note("Обновления","Доступен БайтДозор "+version,"Открыть выпуски можно в разделе «Система».");
-            if(version>ReleaseCheck.Current && !closing.IsCancellationRequested && settings.Plus.AutoInstall && SecureUpdate.Available)
+            try{UpdatePackage.ClearOldDownloads();}catch(Exception ex){paths.Log("Очистка установщиков",ex);}
+            var (version,package)=await ReleaseCheck.Fetch(closing.Token);
+            if(closing.IsCancellationRequested || !settings.CheckUpdates || updateDialog || App.PendingSetup!=null)return;
+            pending=package;
+            if(package!=null && UpdateSchedule.Notify(settings,package.Version,DateTimeOffset.UtcNow)
+                && settings.Plus.AutoInstall && SecureUpdate.Available)
             {
-                await Task.Run(()=>SettingsFile.Backup(paths,settings,shield));
-                if(await SecureUpdate.Prepare(version,closing.Token))return;
+                await BackupForUpdate();
+                autoPrepared=await SecureUpdate.Prepare(version,closing.Token,package);
             }
-            if(version>ReleaseCheck.Current && !closing.IsCancellationRequested && !game.Quiet)
-                tray.ShowBalloonTip(8000,"Доступен БайтДозор "+version,"Откройте «Мой дозор» → «Система» → «Открыть выпуски на bytedozor.ru».",Forms.ToolTipIcon.Info);
         }
-        catch(Exception){ /* Optional checks must not interrupt startup or collection. */ }
+        catch(Exception ex){if(!closing.IsCancellationRequested)paths.Log("Проверка обновлений",ex);}
+        finally{checkingUpdate=false;}
+    }
+    private Task BackupForUpdate()=>Task.Run(()=>SettingsFile.Backup(paths,settings,shield));
+
+    internal async Task<string> ManualUpdate(Window owner,CancellationToken token)
+    {
+        if(updateDialog || checkingUpdate)return "Уже идёт проверка. Повторите через несколько секунд.";
+        if(autoPrepared || App.PendingSetup!=null)return "Обновление подготовлено. Выйдите из программы для установки.";
+        checkingUpdate=true;
+        try
+        {
+            var (_,package)=await ReleaseCheck.Fetch(token);
+            if(token.IsCancellationRequested || closing.IsCancellationRequested)return "";
+            if(package==null)return $"Установлена актуальная версия {ReleaseCheck.Current}.";
+            ShowUpdate(owner,package);
+            return "Доступна версия "+package.Version+".";
+        }
+        catch(InvalidDataException ex){return ex.Message;}
+        catch(Exception ex){paths.Log("Проверка обновлений",ex);return "Не удалось проверить выпуск. Повторите позже или откройте bytedozor.ru.";}
+        finally{checkingUpdate=false;}
+    }
+
+    private void ShowUpdate(Window owner,UpdatePackage package)
+    {
+        updateDialog=true;
+        pending=null;
+        announced="";
+        try
+        {
+            var dialog=new UpdateWindow(package,BackupForUpdate,ReleaseCheck.Current){Owner=owner};
+            dialog.ShowDialog();
+            if(closing.IsCancellationRequested){dialog.Installer?.Dispose();return;}
+            if(dialog.Installer is {} setup)
+            {
+                App.PendingSetup=setup;
+                Dispatcher.BeginInvoke(new Action(()=>{
+                    if(owner!=this && owner.IsLoaded)owner.Close();
+                    exiting=true;
+                    Close();
+                }));
+                return;
+            }
+            var now=DateTimeOffset.UtcNow;
+            UpdateSchedule.Remember(settings,package.Version,dialog.Skipped,now);
+            nextUpdate=now+UpdateSchedule.Interval;
+            Paths.Write(paths.Settings,settings);
+        }
+        catch(Exception ex){Error("Обновление",ex);}
+        finally{updateDialog=false;}
     }
 }
 internal partial class WatchWindow
@@ -63,11 +142,8 @@ internal partial class WatchWindow
         SystemStatus.Text="Проверяем выпуски…";
         try
         {
-            var version=await ReleaseCheck.Fetch(stop.Token);
-            SystemStatus.Text=version>ReleaseCheck.Current?$"Доступна версия {version}. Откройте выпуски на bytedozor.ru.":$"Установлена актуальная версия {ReleaseCheck.Current}.";
+            if(Owner is MainWindow main)SystemStatus.Text=await main.ManualUpdate(this,stop.Token);
         }
-        catch(InvalidOperationException ex){SystemStatus.Text=ex.Message;}
-        catch(Exception){SystemStatus.Text="Проверка недоступна. Откройте выпуски на bytedozor.ru.";}
         finally{CheckRelease.IsEnabled=true;}
     }
 }

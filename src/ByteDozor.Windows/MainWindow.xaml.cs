@@ -34,7 +34,7 @@ public partial class MainWindow : Window
         TitleBar.Attach(this);
         Dashboard.SizeChanged+=(_,_)=>AdaptSpacing();
         ToggleButton.IsEnabled=AppButton.IsEnabled=false;
-        timer.Tick+=async (_,_)=>await RefreshAsync();
+        timer.Tick+=async (_,_)=>{PollUpdates();await RefreshAsync();};
         Loaded+=OnLoad;
         IsVisibleChanged+=(_,_)=>{UpdateLogo(); RefreshConnection();};
         StateChanged+=(_,_)=>{UpdateLogo(); RefreshConnection();};
@@ -93,6 +93,7 @@ public partial class MainWindow : Window
             tray.Icon=trayIcon;
             tray.Text="БайтДозор";
             tray.DoubleClick+=(_,_)=>Restore();
+            tray.BalloonTipClicked+=(_,_)=>{if(pending!=null && !game.Quiet)Restore();};
             var menu=new Forms.ContextMenuStrip();
             menu.Items.Add("Открыть БайтДозор",null,(_,_)=>Restore());
             menu.Items.Add("Центр управления",null,(_,_)=>{Restore();OpenCenter();});
@@ -110,7 +111,7 @@ public partial class MainWindow : Window
             timer.Start();
             if(Environment.GetCommandLineArgs().Contains("--tray")) Hide();
             NetworkChange.NetworkAddressChanged+=NetworkChanged;
-            if(settings.CheckUpdates) _=CheckForUpdateAsync();
+            PollUpdates();
             RefreshConnection();
             await RefreshAsync();
         }

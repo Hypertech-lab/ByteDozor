@@ -66,7 +66,7 @@ internal partial class CenterWindow : Window
         ShowWidget.IsChecked=Options.Widget;OpacitySlider.Value=Options.Opacity;Zoom.Value=Options.Scale;Alerts.IsChecked=Options.Alerts;
         Install.IsEnabled=SecureUpdate.Available;
         Install.IsChecked=Options.AutoInstall && Install.IsEnabled;
-        Signing.Text=Install.IsEnabled?"Загрузка с bytedozor.ru. Автоустановка только при совпадении проверенной подписи издателя.":"Автоустановка недоступна. Нужна подписанная сборка, установленная в Program Files.";
+        Signing.Text=Install.IsEnabled?"Загрузка с bytedozor.ru. Автоустановка только при совпадении проверенной подписи издателя.":"Новые версии можно скачать через «Обслуживание». Для автоматической установки при выходе нужна подпись Windows.";
         custom=Options.Game;background=Options.Background;
         BuildTools(home);
         ready=true;

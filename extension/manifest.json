@@ -1,14 +1,14 @@
 {
   "manifest_version": 3,
-  "name": "БайтДозор — Щит для Поиска",
+  "name": "БайтДозор — Щит для сайтов",
   "short_name": "БайтДозор",
-  "version": "0.1.0",
-  "description": "Скрывает рекламные карточки и баннеры в поиске Яндекса. Работает локально, без отправки поисковых запросов.",
+  "version": "0.2.0",
+  "description": "Скрывает рекламные блоки на сайтах, в том числе в поиске Яндекса. Работает локально, без отправки истории посещений.",
   "icons": {
     "128": "owl.png"
   },
   "action": {
-    "default_title": "БайтДозор — Щит для Поиска",
+    "default_title": "БайтДозор — Щит для сайтов",
     "default_popup": "popup.html",
     "default_icon": "owl.png"
   },
@@ -18,10 +18,8 @@
   "content_scripts": [
     {
       "matches": [
-        "https://yandex.ru/search*",
-        "https://www.yandex.ru/search*",
-        "https://ya.ru/search*",
-        "https://www.ya.ru/search*"
+        "https://*/*",
+        "http://*/*"
       ],
       "js": [
         "shield.js"

@@ -54,6 +54,7 @@ internal partial class OptionsWindow : Window
             Value.PricePerGb=price;
             Value.Theme=Appearance.SelectedIndex;
             Value.CheckUpdates=Updates.IsChecked==true;
+            if(!Value.CheckUpdates)Value.Plus.AutoInstall=false;
             Value.Morning=Morning.IsChecked==true;
             Value.PrivateScreen=Private.IsChecked==true;
             Value.TraySpeed=Speed.IsChecked==true;

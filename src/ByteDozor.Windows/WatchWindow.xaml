@@ -195,7 +195,7 @@
      <Border Style="{StaticResource Tile}">
       <StackPanel>
        <TextBlock Text="Обновления" Style="{StaticResource Heading}"/>
-       <TextBlock Text="Проверка версии и загрузка установщика доступны на bytedozor.ru. Перед установкой выйдите из программы через значок совы." Style="{StaticResource Muted}"/>
+       <TextBlock Text="Проверьте версию на bytedozor.ru. Если есть обновление, БайтДозор покажет изменения и предложит скачать установщик." Style="{StaticResource Muted}"/>
        <WrapPanel Margin="0,12,0,0"><Button x:Name="CheckRelease" Content="Проверить версию" Click="CheckRelease_Click"/>
         <Button Content="Открыть выпуски на bytedozor.ru" Click="Release_Click"/></WrapPanel>
       </StackPanel>

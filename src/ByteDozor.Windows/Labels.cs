@@ -84,7 +84,7 @@ internal static class Labels
 Ночная|Night
 Светлая|Light
 Тема оформления|Theme
-Проверять обновления при запуске через bytedozor.ru|Check bytedozor.ru for updates at startup
+Проверять обновления при запуске и каждые 6 часов|Check for updates at startup and every 6 hours
 Показывать ночной отчёт после 07:00|Show overnight usage after 07:00
 Показывать скорость при наведении на сову в трее|Show speed in the tray tooltip
 Скрыть IP в шапке и отключить просмотр адресов в эфире|Hide IP and disable live address display

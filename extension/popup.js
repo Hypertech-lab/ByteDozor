@@ -9,12 +9,12 @@ let tabId;
 function update(state) {
     count.textContent = state?.enabled ? state.count : '—';
     statusText.textContent = !toggle.checked ? 'Скрытие рекламы выключено'
-        : !state ? 'Откройте поиск Яндекса или обновите вкладку' : 'Скрыто блоков на этой странице';
+        : !state ? 'Обновите вкладку или разрешите доступ к сайту' : 'Скрыто блоков на этой странице';
     pick.disabled = !toggle.checked || !state?.enabled;
     reset.hidden = !state?.manual;
     hint.textContent = state && toggle.checked
-        ? 'Ручное скрытие действует до смены запроса или перезагрузки. Для отмены выбора нажмите Esc.'
-        : 'Работает на страницах поиска Яндекса. Запросы и историю не сохраняет.';
+        ? 'Ручное скрытие действует до смены адреса или перезагрузки. Для отмены выбора нажмите Esc.'
+        : 'Работает на сайтах HTTP и HTTPS с разрешения браузера. Историю не сохраняет.';
 }
 
 async function request(type = 'status') {

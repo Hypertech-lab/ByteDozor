@@ -48,6 +48,12 @@ internal static partial class Program
                EtwCollector.Remote(local,remote,remote)!=null) throw new Exception("Endpoint classification");
             Console.WriteLine("PASS: IPv4/IPv6 endpoints");
             var paths=new Paths(root);
+            if(args is ["--verify-update",var source,var installer])
+            {
+                UpdateTests.VerifyPublished(source,installer).GetAwaiter().GetResult();
+                return 0;
+            }
+            UpdateTests.Run().GetAwaiter().GetResult();
             BrowserTests.Run(root,args).GetAwaiter().GetResult();
             PlusTests.Run(root).GetAwaiter().GetResult();
             ShieldTests.Run(root,args.Contains("--shield-feed")).GetAwaiter().GetResult();
@@ -455,7 +461,7 @@ internal static partial class Program
                 Console.WriteLine("PASS: night, AMOLED and light themes");
                 var hidden=new LiveWindow(false,true);
                 if(hidden.Mode.Items.Count!=1)throw new Exception("address privacy");
-                if(dialog.Updates.IsChecked!=false || dialog.Morning.IsChecked!=false)throw new Exception("optional settings defaults");
+                if(dialog.Updates.IsChecked!=true || dialog.Morning.IsChecked!=false)throw new Exception("optional settings defaults");
                 Console.WriteLine("PASS: presentation mode and opt-in defaults");
                 CheckProcessMenu(w);
                 if(OperatingSystem.IsWindowsVersionAtLeast(10,0,22000) && !SystemParameters.HighContrast)

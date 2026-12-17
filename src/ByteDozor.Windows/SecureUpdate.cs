@@ -14,9 +14,9 @@ internal static class SecureUpdate
             catch(Exception){return false;}
         }
     }
-    internal static async Task<bool> Prepare(Version version,CancellationToken token)
+    internal static async Task<bool> Prepare(Version version,CancellationToken token,UpdatePackage? package=null)
     {
-        if(!Available || version<=ReleaseCheck.Current || version.Build<0 || version.Revision!=-1)return false;
+        if(!Available || package?.Version!=version.ToString() || version<=ReleaseCheck.Current || version.Build<0 || version.Revision!=-1)return false;
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromMinutes(6));
         var name=$"ByteDozor-Setup-{version}.exe";
@@ -25,6 +25,7 @@ internal static class SecureUpdate
         {
             using var client=new HttpClient(RussiaNetwork.Handler()){MaxResponseContentBufferSize=180_000_000,Timeout=TimeSpan.FromMinutes(5)};
             var data=await client.GetByteArrayAsync($"{RussiaNetwork.Releases}v{version}/{name}",timeout.Token);
+            using(var bytes=new MemoryStream(data))await package.CheckFile(bytes,timeout.Token);
             await File.WriteAllBytesAsync(path,data,timeout.Token);
             if(new FileInfo(path).Length is <1000000 or >180000000)return false;
             var start=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"))
@@ -42,7 +43,7 @@ internal static class SecureUpdate
                     if($old.Status -ne 'Valid' -or $new.Status -ne 'Valid' -or !$old.SignerCertificate -or
                         $old.SignerCertificate.Thumbprint -ne $new.SignerCertificate.Thumbprint){exit 1}
                     $info=[Diagnostics.FileVersionInfo]::GetVersionInfo($env:BD_SETUP)
-                    if($info.FileVersion -ne $env:BD_VERSION -or $info.ProductName -ne 'БайтДозор'){exit 2}
+                    if($info.FileVersion.Trim() -ne $env:BD_VERSION -or $info.ProductName.Trim() -ne 'БайтДозор'){exit 2}
                     Wait-Process -Id ([int]$env:BD_PID) -Timeout 86400
                     if(!(Test-Path -LiteralPath $env:BD_APP)){exit 3}
                     $verified=Get-AuthenticodeSignature -LiteralPath $env:BD_SETUP

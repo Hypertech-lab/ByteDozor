@@ -1,5 +1,6 @@
 """Build the public site from the checked installers and demo screenshots."""
 import hashlib
+import base64
 import json
 import re
 import shutil
@@ -49,7 +50,15 @@ for asset in ['site.js', 'site.css']:
 shutil.copyfile(repo / 'src/ByteDozor.Windows/Assets/Owl.png', out / 'owl.png')
 for shot in ('dashboard', 'map', 'live', 'shield', 'speed'):
     shutil.copyfile(repo / 'docs' / version / (shot + '.png'), out / (shot + '.png'))
-write('releases/index.json', dump([{'draft': False, 'tag_name': 'v' + version,
+update = json.loads(setup.with_suffix('.exe.update.json').read_text(encoding='utf-8'))
+payload = json.loads(base64.b64decode(update['payload'], validate=True))
+notes = json.loads((here / 'release.json').read_text(encoding='utf-8'))
+if (payload['Version'] != version or notes['version'] != version or payload['Notes'] != notes['notes']
+        or payload['Product'] != 'ByteDozor-win-x64' or payload['Size'] != setup.stat().st_size
+        or payload['Sha256'].lower() != hashlib.sha256(setup.read_bytes()).hexdigest()
+        or len(base64.b64decode(update['signature'], validate=True)) != 64):
+    raise ValueError('Update metadata mismatch')
+write('releases/index.json', dump([{'draft': False, 'tag_name': 'v' + version, 'update': update,
       'assets': [{'name': setup.name, 'state': 'uploaded'}]}]))
 notice = (repo / 'NOTICE.md').read_text(encoding='utf-8-sig')
 write('notice.txt', '\ufeff' + notice +

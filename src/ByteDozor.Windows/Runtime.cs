@@ -10,7 +10,10 @@ internal sealed class Preferences
     public decimal PricePerGb { get; set; }
     public int Theme { get; set; }
     public PlusSettings Plus {get;set;}=new();
-    public bool CheckUpdates { get; set; }
+    public bool CheckUpdates { get; set; } = true;
+    public string SkippedRelease { get; set; } = "";
+    public string DeferredRelease { get; set; } = "";
+    public DateTimeOffset RemindAfter { get; set; }
     public int ProbeMinutes { get; set; }
     public bool Morning { get; set; }
     public bool PrivateScreen { get; set; }
