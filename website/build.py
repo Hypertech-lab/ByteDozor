@@ -8,6 +8,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from guides import GUIDES
+from notices import render_notices
 
 base = 'https://bytedozor.ru/'
 here = Path(__file__).resolve().parent
@@ -45,7 +46,8 @@ for shot in ('dashboard', 'map', 'live', 'shield', 'speed'):
     shutil.copyfile(repo / 'docs' / version / (shot + '.png'), out / (shot + '.png'))
 write('releases/index.json', dump([{'draft': False, 'tag_name': 'v' + version,
       'assets': [{'name': setup.name, 'state': 'uploaded'}]}]))
-write('notice.txt', (repo / 'NOTICE.md').read_text(encoding='utf-8-sig') +
+notice = (repo / 'NOTICE.md').read_text(encoding='utf-8-sig')
+write('notice.txt', '\ufeff' + notice +
       '\n\nЛицензии списков\n' + '\n'.join(base + 'feeds/' + key + '-license.txt'
                                              for key in ('phishing', 'nocoin', 'urlhaus')))
 
@@ -79,7 +81,7 @@ seo = metadata('', title, description, 'dashboard', [
      'operatingSystem': 'Windows 10, Windows 11 (x64)', 'screenshot': base + 'dashboard.png',
      'downloadUrl': base + release + setup.name, 'author': {'@type': 'Organization', 'name': 'Hypertech-lab'}}
 ])
-for key, value in dict(version=version, setup=release + setup.name, rollback=release + rollback.name,
+for key, value in dict(version=version, setup=release + setup.name,
                        size=f'{setup.stat().st_size / 1e6:.1f}'.replace('.', ','), seo=seo, guides=links()).items():
     home = home.replace('{{' + key + '}}', value)
 if '{{' in home:
@@ -105,6 +107,7 @@ for slug, heading, desc, shot, alt, sections in GUIDES:
   {metadata(path, title, desc, shot, graph)}
   <link rel="icon" href="../owl.png">
   <link rel="stylesheet" href="../site.css">
+  <script src="../site.js" defer></script>
 </head><body>
 <header class="wrap"><a class="brand" href="../"><img src="../owl.png" alt="" width="44" height="44"><span><b>Байт</b>Дозор</span></a>
 <a class="version" href="../#release">Скачать <span>↓</span></a></header>
@@ -119,11 +122,40 @@ for slug, heading, desc, shot, alt, sections in GUIDES:
   </div>
   <section class="block"><h2>Другие руководства</h2>{links(slug, '../')}</section>
 </main>
-<footer class="wrap"><span>© БайтДозор · Hypertech-lab</span><a href="../">На главную</a></footer>
+<footer class="wrap"><span>© БайтДозор</span><a href="../licenses/">Компоненты и лицензии</a><a href="../">На главную</a></footer>
+</body></html>''')
+
+path = 'licenses/'
+(out / path).mkdir(exist_ok=True)
+heading = 'Компоненты и лицензии'
+title = heading + ' — БайтДозор'
+desc = 'Источники данных, библиотеки и списки фильтрации БайтДозора. Авторы и условия использования.'
+graph = [{'@type': 'WebPage', 'name': title, 'description': desc, 'url': base + path, 'inLanguage': 'ru'}]
+write(path + 'index.html', f'''<!doctype html>
+<html lang="ru"><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{title}</title>
+  <meta name="description" content="{desc}">
+  {metadata(path, title, desc, 'dashboard', graph)}
+  <link rel="icon" href="../owl.png">
+  <link rel="stylesheet" href="../site.css">
+</head><body id="top">
+<header class="wrap"><a class="brand" href="../"><img src="../owl.png" alt="" width="44" height="44"><span><b>Байт</b>Дозор</span></a>
+<a class="version" href="../#release">Скачать <span>↓</span></a></header>
+<main class="wrap">
+  <div class="reading notices">
+    <a class="eyebrow" href="../">← На главную</a>
+    <h1>{heading}</h1>
+    <p>БайтДозор {version} · Для Windows 10 и 11</p>
+    {render_notices(notice)}
+  </div>
+</main>
+<footer class="wrap"><span>© БайтДозор</span><a href="#top">Наверх ↑</a></footer>
 </body></html>''')
 
 write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /feeds/\nDisallow: /releases/\n\nSitemap: {base}sitemap.xml')
-urls = [base] + [base + slug + '/' for slug, *_ in GUIDES]
+urls = [base] + [base + slug + '/' for slug, *_ in GUIDES] + [base + 'licenses/']
 write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
       ''.join(f'  <url><loc>{url}</loc></url>\n' for url in urls) + '</urlset>')
 print(out)

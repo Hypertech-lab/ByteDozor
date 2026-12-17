@@ -10,7 +10,7 @@ from xml.etree import ElementTree as ET
 root = Path(sys.argv[1])
 site = 'https://bytedozor.ru/'
 pages = [loc.text for loc in ET.parse(root / 'sitemap.xml').findall('.//{*}loc')]
-assert len(pages) == len(set(pages)) >= 5
+assert len(pages) == len(set(pages)) >= 6 and site + 'licenses/' in pages
 assert site + 'sitemap.xml' in (root / 'robots.txt').read_text()
 catalog, = json.loads((root / 'releases/index.json').read_text())
 tag = catalog['tag_name']
@@ -35,6 +35,12 @@ for url in pages:
     page = Scan()
     page.feed(html)
     assert html.count('<h1>') == 1
+    footer = re.search('<footer.*?</footer>', html, re.S)[0]
+    assert '© БайтДозор' in footer and 'Hypertech-lab' not in footer
+    assert 'ByteDozor-Rollback-' not in html and 'Вернуться к версии' not in html
+    if url == site + 'licenses/':
+        assert 'Компоненты и лицензии' in html and 'Permission is hereby granted' in html
+        assert '](' not in html and '\ufffd' not in html
     title, = re.findall('<title>(.*?)</title>', html)
     titles.add(title)
     ids[url] = {attrs['id'] for _, attrs in page.tags if 'id' in attrs}
@@ -43,6 +49,7 @@ for url in pages:
     assert [attrs['href'] for _, attrs in page.tags if attrs.get('rel') == 'canonical'] == [url]
     graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html)[1])['@graph']
     if url == site:
+        assert 'href="licenses/"' in footer
         assert graph[1]['downloadUrl'] == site + installer
         assert any(a.get('href') == installer for t, a in page.tags if t == 'a')
     for tag_name, attrs in page.tags:
@@ -52,7 +59,13 @@ for url in pages:
             assert (root / (attrs['data-screen'] + '.png')).is_file()
         for field in ('href', 'src'):
             if field in attrs:
-                links.append(urljoin(url, attrs[field]))
+                link = urljoin(url, attrs[field])
+                if url == site + 'licenses/' and tag_name == 'a':
+                    if link.startswith('https://') and urlsplit(link).hostname != 'bytedozor.ru':
+                        continue
+                    if link in (site + 'feeds/nocoin-license.txt', site + 'feeds/urlhaus-license.txt'):
+                        continue
+                links.append(link)
 assert len(titles) == len(descriptions) == len(pages)
 for link in links:
     assert link.startswith(site), link
