@@ -2,7 +2,6 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.Http;
 using System.Net.NetworkInformation;
-using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
 using Microsoft.Win32;
@@ -40,9 +39,9 @@ internal static class Health
             catch(PingException){result.Add(new("Шлюз Windows","Не проверен","Нет данных ICMP"));}
         }
         else result.Add(new("Шлюз Windows","Не найден","Нет локального шлюза IPv4"));
-        using var http=new HttpClient(new HttpClientHandler{UseCookies=false,AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(4),MaxResponseContentBufferSize=65536};
-        string[] hosts=["www.microsoft.com","github.com","ya.ru"];
-        async Task<CheckLine> DnsTest(string label,string? url)
+        using var http=new HttpClient(RussiaNetwork.Handler()){Timeout=TimeSpan.FromSeconds(4),MaxResponseContentBufferSize=65536};
+        string[] hosts=["ya.ru","mail.ru","selectel.ru"];
+        async Task<CheckLine> DnsTest(string label,bool doh)
         {
             var samples=new List<double>();
             foreach(var host in hosts)
@@ -52,18 +51,13 @@ internal static class Health
                 try
                 {
                     var sw=Stopwatch.StartNew();
-                    if(url==null)
+                    if(!doh)
                     {
                         if((await Dns.GetHostAddressesAsync(host,time.Token)).Length==0)continue;
                     }
                     else
                     {
-                        using var req=new HttpRequestMessage(HttpMethod.Get,url+host+"&type=A");
-                        req.Headers.Accept.ParseAdd("application/dns-json");
-                        using var response=await http.SendAsync(req,time.Token);
-                        response.EnsureSuccessStatusCode();
-                        using var data=JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(time.Token));
-                        if(data.RootElement.GetProperty("Status").GetInt32()!=0 || !data.RootElement.TryGetProperty("Answer",out _))continue;
+                        if(!await YandexDns.Check(http,host,time.Token))continue;
                     }
                     samples.Add(sw.Elapsed.TotalMilliseconds);
                 }
@@ -82,8 +76,8 @@ internal static class Health
             }
             catch(Exception) when(!token.IsCancellationRequested){return new(host,"Нет ответа","HTTPS");}
         }
-        var checks=await Task.WhenAll(DnsTest("DNS Windows",null),DnsTest("Cloudflare · DoH","https://cloudflare-dns.com/dns-query?name="),
-            DnsTest("Google · DoH","https://dns.google/resolve?name="),Service(hosts[0]),Service(hosts[1]),Service(hosts[2]));
+        var checks=await Task.WhenAll(DnsTest("DNS Windows",false),DnsTest("Яндекс DNS · DoH",true),
+            Service(hosts[0]),Service(hosts[1]),Service(hosts[2]));
         result.AddRange(checks);
         result.Add(new("Заключение","",Verdict(answered,checks[0].State[0]-'0',checks.Count(x=>x.State.StartsWith("HTTP")))));
         return result.ToArray();
@@ -169,7 +163,7 @@ internal partial class CenterWindow
         var history=Table(137,("Дата","Time",1),("Состояние","Title",1.6),("Подробности","Message",2));
         var lines=Array.Empty<CheckLine>();
         Page(Card("Диагностика сети",hint,Line(Btn("Проверить сеть",async ()=>{
-            if(!Confirm("Проверить локальный шлюз и открыть контрольные соединения с Microsoft, GitHub, Яндексом, Cloudflare и Google DNS? Сервисы увидят ваш IP. Настройки сети не изменятся."))return;
+            if(!Confirm("Проверить локальный шлюз и открыть контрольные соединения с Яндексом, Mail.ru, Selectel и Яндекс DNS? Сервисы увидят ваш IP. Настройки сети не изменятся."))return;
             lines=await Task.Run(()=>Health.Run(stop.Token));
             grid.ItemsSource=lines[..^1];hint.Text=lines[^1].Detail;
             desk.Note("Сеть","Диагностика сети",hint.Text);

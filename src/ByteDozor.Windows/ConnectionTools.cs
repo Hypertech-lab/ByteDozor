@@ -11,6 +11,7 @@ namespace ByteDozor.Windows;
 
 internal sealed record LineTest(DateTime At,double Down,double Up,double? Ping,double? Jitter,int Lost,int Count,double Plan)
 {
+    public string? Server {get;init;}
     public string Time=>At.ToString("dd.MM.yyyy  HH:mm");
     public string Speed=>$"{Down:N1}  /  {Up:N1}";
     public string Latency=>Ping==null?"—":$"{Ping:N0} / "+(Jitter is double j?$"{j:N1}":"—");
@@ -31,18 +32,19 @@ internal static class LineMeter
     {
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(72));
-        using var http=new HttpClient(handler??new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false}){Timeout=TimeSpan.FromSeconds(35),MaxResponseContentBufferSize=12000000};
+        using var http=new HttpClient(handler??RussiaNetwork.Handler()){Timeout=TimeSpan.FromSeconds(35),MaxResponseContentBufferSize=12000000};
         var t=timeout.Token;
         using var ping=new Ping();
         var delays=new List<long>();
         int count=0;
         if(handler==null)
         {
+            var target=(await RussiaNetwork.Resolve(RussiaNetwork.MeterHost,t).ConfigureAwait(false))[0];
             for(int i=0;i<10;i++)
             {
                 try
                 {
-                    var reply=await ping.SendPingAsync("speed.cloudflare.com",TimeSpan.FromMilliseconds(1100),cancellationToken:t).ConfigureAwait(false);
+                    var reply=await ping.SendPingAsync(target,TimeSpan.FromMilliseconds(1100),cancellationToken:t).ConfigureAwait(false);
                     count++;
                     if(reply.Status==IPStatus.Success)delays.Add(reply.RoundtripTime);
                 }
@@ -50,30 +52,33 @@ internal static class LineMeter
                 await Task.Delay(100,t).ConfigureAwait(false);
             }
         }
-        const int down=10000000,up=2000000;
-        const string server="https://speed.cloudflare.com/";
-        using var warmup=await http.GetAsync(server+"__down?bytes=128",t).ConfigureAwait(false);
+        const int up=2000000;
+        using var warmup=await http.GetAsync(RussiaNetwork.Upload,t).ConfigureAwait(false);
         warmup.EnsureSuccessStatusCode();
         var clock=Stopwatch.StartNew();
-        var bytes=await http.GetByteArrayAsync(server+"__down?bytes="+down,t).ConfigureAwait(false);
+        using var response=await http.GetAsync(RussiaNetwork.Download,t).ConfigureAwait(false);
+        response.EnsureSuccessStatusCode();
+        var bytes=await response.Content.ReadAsByteArrayAsync(t).ConfigureAwait(false);
+        int down=bytes.Length;
         var rate=down*8/Math.Max(0.001,clock.Elapsed.TotalSeconds)/1e6;
-        if(bytes.Length!=down)throw new IOException("Неполный ответ сервера скорости. Замер не записан.");
+        if(response.StatusCode!=System.Net.HttpStatusCode.OK || down is <10000000 or >11000000 || response.Content.Headers.ContentLength is long length && length!=down)throw new IOException("Неполный ответ сервера скорости. Замер не записан.");
         using var payload=new ByteArrayContent(bytes,0,up);
         clock.Restart();
-        using var replyUp=await http.PostAsync(server+"__up",payload,t).ConfigureAwait(false);
+        using var replyUp=await http.PostAsync(RussiaNetwork.Upload,payload,t).ConfigureAwait(false);
         replyUp.EnsureSuccessStatusCode();
-        return new(DateTime.Now,rate,up*8/Math.Max(.001,clock.Elapsed.TotalSeconds)/1e6,delays.Count==0?null:delays.Average(),Jitter(delays.ToArray()),count-delays.Count,count,plan);
+        if((await replyUp.Content.ReadAsByteArrayAsync(t)).Length!=0)throw new IOException("Сервер не подтвердил передачу данных.");
+        return new(DateTime.Now,rate,up*8/Math.Max(.001,clock.Elapsed.TotalSeconds)/1e6,delays.Count==0?null:delays.Average(),Jitter(delays.ToArray()),count-delays.Count,count,plan){Server=RussiaNetwork.MeterHost};
     }
     internal static string Report(IEnumerable<LineTest> data)
     {
         var log=data.OrderByDescending(x=>x.At).ToArray();
         var text=new StringBuilder("БайтДозор · отчёт о качестве подключения\n");
         text.AppendLine("Сформирован "+DateTime.Now.ToString("dd.MM.yyyy HH:mm")+" по местному времени.");
-        text.AppendLine("Сервер speed.cloudflare.com. Один поток HTTPS, 10 МБ приёма, 2 МБ передачи. Задержка и потери по ICMP. Запрет ICMP может влиять на результат.");
+        text.AppendLine("Один поток HTTPS, около 10 МБ приёма, 2 МБ передачи. Задержка и потери по ICMP. Запрет ICMP может влиять на результат.");
         text.AppendLine("Джиттер рассчитан по абсолютной разнице соседних успешных ответов. Результат отражает маршрут до сервера в момент замера.");
         text.AppendLine(Best(log));
         foreach(var x in log)
-            text.AppendLine($"{x.Time}    ↓ / ↑ {x.Speed} Мбит/с    пинг / джиттер {x.Latency} мс    без ответа {x.Loss} ({x.Lost}/{x.Count})    тариф {x.Plan} Мбит/с    доля {x.Ratio}");
+            text.AppendLine($"{x.Time}    {x.Server??"замер из предыдущей версии"}    ↓ / ↑ {x.Speed} Мбит/с    пинг / джиттер {x.Latency} мс    без ответа {x.Loss} ({x.Lost}/{x.Count})    тариф {x.Plan} Мбит/с    доля {x.Ratio}");
         return text.ToString();
     }
 }

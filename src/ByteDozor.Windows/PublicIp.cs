@@ -3,19 +3,13 @@ using System.Net;
 using System.Net.Http;
 using System.Runtime.InteropServices;
 using System.Text;
-using System.Text.Json;
 using ByteDozor.Core;
 
 namespace ByteDozor.Windows;
 
 internal sealed record PublicIp(IPAddress Address, string Country)
 {
-    private static readonly HttpClient Client = new(new SocketsHttpHandler
-    {
-        AllowAutoRedirect = false,
-        UseCookies = false,
-        PooledConnectionLifetime = TimeSpan.Zero
-    })
+    private static readonly HttpClient Client = new(RussiaNetwork.Handler())
     {
         Timeout = TimeSpan.FromSeconds(6),
         MaxResponseContentBufferSize = 4096
@@ -24,25 +18,17 @@ internal sealed record PublicIp(IPAddress Address, string Country)
     public static async Task<PublicIp> GetAsync(CancellationToken token)
     {
         // A request to the fixed endpoint only reveals its own source address.
-        var response = await Client.GetStringAsync("https://api.ipgeo.ru/", token).ConfigureAwait(false);
-        return Parse(response);
+        var response = await Client.GetStringAsync(RussiaNetwork.PublicAddress, token).ConfigureAwait(false);
+        return await Task.Run(()=>Parse(response),token).ConfigureAwait(false);
     }
 
     internal static PublicIp Parse(string response)
     {
-        using var json = JsonDocument.Parse(response);
-        var root = json.RootElement;
-        if (root.ValueKind != JsonValueKind.Object ||
-            !root.TryGetProperty("ok", out var ok) || ok.ValueKind != JsonValueKind.True ||
-            !root.TryGetProperty("ip", out var value) || value.ValueKind != JsonValueKind.String ||
-            !IPAddress.TryParse(value.GetString(), out var ip) || GeoDatabase.IsLocal(ip))
+        if(!IPAddress.TryParse(response.Trim(),out var address) || !DomainPolicy.Public(address))
             throw new InvalidDataException("Внешний адрес недоступен.");
-
-        if (ip.IsIPv4MappedToIPv6) ip = ip.MapToIPv4();
-        var code = root.TryGetProperty("country", out var country) && country.ValueKind == JsonValueKind.String
-            ? country.GetString()?.ToUpperInvariant() : null;
-        if (!ValidCountry(code)) code = GeoIpService.Database.Lookup(ip).Country;
-        return new PublicIp(ip, ValidCountry(code) ? code! : "");
+        if(address.IsIPv4MappedToIPv6)address=address.MapToIPv4();
+        var country=GeoIpService.Database.Lookup(address).Country;
+        return new PublicIp(address,ValidCountry(country)?country:"");
     }
 
     private static bool ValidCountry(string? code) =>

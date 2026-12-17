@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#071225">
+  <title>БайтДозор — скачать монитор интернет-трафика для Windows 10 и 11</title>
+  <meta name="description" content="Узнайте, какие программы используют интернет, сколько трафика уходит за рубеж и хватит ли лимита до конца месяца. БайтДозор для Windows 10 и 11.">
+  {{seo}}
+  <link rel="icon" href="owl.png">
+  <link rel="stylesheet" href="site.css">
+  <script src="site.js" defer></script>
+</head>
+<body>
+<header class="wrap">
+  <a class="brand" href="#top"><img src="owl.png" alt="" width="44" height="44"><span><b>Байт</b>Дозор</span></a>
+  <nav aria-label="Навигация"><a href="#features">Возможности</a><a href="#guides">Руководства</a><a href="#answers">Вопросы</a></nav>
+  <a class="version" href="#release">Версия {{version}} <span aria-hidden="true">↓</span></a>
+</header>
+<main id="top">
+  <section class="hero wrap">
+    <div class="intro">
+      <div class="eyebrow"><i></i> Монитор трафика для Windows</div>
+      <h1>Куда уходит<br><em>ваш трафик?</em></h1>
+      <p>Смотрите расход по программам и странам. Узнайте, хватит ли лимита до конца месяца и где можно сэкономить.</p>
+      <a class="download" href="{{setup}}" download>
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M1 4.5 10.5 3v8H1zm11-1.7L23 1v10H12zM1 12.5h9.5v8.4L1 19.5zm11 0h11V23l-11-1.8z"/></svg>Скачать для Windows
+      </a>
+      <div class="meta">Windows 10 и 11 · x64 · {{size}} МБ</div>
+      <a class="minor" href="#release">Предварительная версия без цифровой подписи</a>
+    </div>
+    <div class="preview">
+      <a class="frame" href="dashboard.png" aria-label="Открыть снимок крупно">
+        <img src="dashboard.png" id="screen" alt="Статистика по дням и приложениям" width="1340" height="942" fetchpriority="high">
+      </a>
+      <div class="switch" aria-label="Снимки программы" role="group">
+        <button data-screen="dashboard" aria-pressed="true">Обзор</button>
+        <button data-screen="map" aria-pressed="false">Карта</button>
+        <button data-screen="live" aria-pressed="false">В эфире</button>
+        <button data-screen="shield" aria-pressed="false">Щит</button>
+      </div>
+    </div>
+  </section>
+  <section class="wrap block" id="features">
+    <h2>Ваш интернет в деталях</h2>
+    <div class="cards">
+      <article><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 26h26M7 21v-7m9 7V5m9 16V9"/></svg><h3>Расход и прогноз</h3><p>Нажмите на высокий столбец графика, чтобы найти причину всплеска. Сравните две недели и оцените запас трафика.</p></article>
+      <article><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16h26"/></svg><h3>Связь и скорость</h3><p>Проверьте загрузку, отдачу и задержку через Selectel. Сохраните историю замеров и отчёт для провайдера.</p></article>
+      <article><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 27 6v8c0 7-5 12-11 16C10 26 5 21 5 14V6zM11 15l4 4 7-8"/></svg><h3>Щит для браузера</h3><p>Встроенный фильтр блокирует рекламные домены и трекеры в браузерах с системным прокси. Расширения не нужны.</p></article>
+    </div>
+  </section>
+  <section class="wrap block" id="guides"><h2>Как пользоваться БайтДозором</h2>{{guides}}</section>
+  <section class="wrap block split" id="answers">
+    <h2>Частые вопросы</h2>
+    <div>
+      <details open><summary>Как установить или обновить программу?</summary><p>Если БайтДозор запущен, выберите «Выход» в меню совы рядом с часами. Запустите установщик. Он определит установленную версию и предложит обновить её с сохранением истории и настроек.</p></details>
+      <details><summary>Где хранится история трафика?</summary><p>На вашем компьютере. Программы, страны и объёмы трафика определяются локально. Для внешнего IP и замера скорости используется Selectel, для диагностики — Яндекс, Mail.ru и Selectel. Обновления и базы фильтров поступают с bytedozor.ru. Серверы видят IP подключения.</p></details>
+      <details><summary>Как работает Щит?</summary><p>Щит задаёт локальный сценарий прокси Windows на время работы БайтДозора. Он не меняет файл hosts и не расшифровывает HTTPS. Если браузер игнорирует системный прокси, фильтрация может не работать.</p></details>
+      <details><summary>Как развернуть окно на весь экран?</summary><p>F11 скрывает заголовок и панель задач. Esc возвращает прежний размер окна. Двойной щелчок по заголовку разворачивает окно до панели задач.</p></details>
+    </div>
+  </section>
+  <section class="wrap block split" id="release">
+    <h2>Версия {{version}}</h2>
+    <div>
+      <p>Предварительный выпуск для Windows x64. Установщик без цифровой подписи. Проверить наличие новой версии можно в разделе «Мой дозор» → «Система». Установку этого выпуска нужно запустить вручную. Перед запуском можно сверить контрольную сумму файла.</p>
+      <p class="links"><a href="{{setup}}" download>Установщик · {{size}} МБ ↓</a><a href="{{setup}}.sha256">SHA-256</a></p>
+      <details><summary>Вернуться к версии 0.15.0</summary><p>Только для установленной версии {{version}}. Сохраните копию данных и снимите ненужные правила сетевого экрана. Мастер запускается вручную.</p>
+        <p class="links"><a href="{{rollback}}" download>Мастер возврата ↓</a><a href="{{rollback}}.sha256">SHA-256</a></p>
+      </details>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><span>© БайтДозор · Hypertech-lab</span><a href="notice.txt">Компоненты и лицензии</a><a href="#top">Наверх ↑</a></footer>
+</body>
+</html>

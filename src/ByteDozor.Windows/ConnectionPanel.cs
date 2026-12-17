@@ -53,7 +53,7 @@ public partial class MainWindow
         ipRequest = request;
         RefreshIp.IsEnabled = false;
         publicIp = null;
-        ShowAddress("Внешний IP", "Определяем…", "Проверка адреса через api.ipgeo.ru");
+        ShowAddress("Внешний IP", "Определяем…", "Проверка адреса через Selectel");
         try
         {
             if (debounce) await Task.Delay(1500, request.Token);

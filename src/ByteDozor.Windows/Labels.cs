@@ -71,13 +71,13 @@ internal static class Labels
 Ночная|Night
 Светлая|Light
 Тема оформления|Theme
-Проверять обновления при запуске через GitHub|Check GitHub for updates at startup
+Проверять обновления при запуске через bytedozor.ru|Check bytedozor.ru for updates at startup
 Показывать ночной отчёт после 07:00|Show overnight usage after 07:00
 Показывать скорость при наведении на сову в трее|Show speed in the tray tooltip
 Скрыть IP в шапке и отключить просмотр адресов в эфире|Hide IP and disable live address display
 При закрытии сворачивать окно в трей|Minimize to tray on close
 Уведомлять о новых зарубежных странах у программ|Notify of new international destinations per app
-Показывать внешний IP и страну через api.ipgeo.ru|Get public IP and country from api.ipgeo.ru
+Показывать внешний IP через Selectel и страну по локальной базе|Show public IP via Selectel and country from the offline database
 Отдача программы во всех сетях|App upload across networks
 Применить QoS…|Apply QoS…
 Снять QoS…|Remove QoS…
@@ -132,7 +132,7 @@ ICMP · ответы|ICMP replies
 Снять профиль…|Remove profile…
 Обновления|Updates
 Проверить версию|Check version
-Открыть выпуски на GitHub|View releases on GitHub
+Открыть выпуски на bytedozor.ru|View releases on bytedozor.ru
 Резервная копия|Backup
 Создать копию|Create backup
 Запуск при входе в Windows|Launch at sign-in
@@ -441,7 +441,7 @@ FPS ср. / мин.|Avg / min FPS
 F11 · полный экран. Esc · выход. Перетаскивайте карточки трафика мышью. Нажмите на сову, чтобы открыть рекомендации.|F11 enters full screen. Esc exits. Drag usage cards to reorder. Select the owl for tips.
 Запрос появляется после первого обнаруженного обмена. Решение влияет на следующие подключения. Разрешение отключает запросы БайтДозора и сохраняет другие правила Windows.|A prompt follows the first detected transfer. Rules affect future connections. Allowing an app silences prompts and preserves other Windows rules.
 На 60 секунд заблокировать исходящие интернет-подключения всех программ. Не используйте во время удалённого управления компьютером.|Block outbound Internet connections for 60 seconds. Avoid this during remote access.
-До трёх HTTPS-ссылок на списки доменов или hosts. Адреса источников сохраняются локально. Не указывайте ссылки с ключами доступа.|Up to three HTTPS URLs for domain or hosts lists. URLs are stored locally. Never include access tokens.
+До трёх HTTPS-ссылок на списки доменов или hosts. Загрузка только с российских IP по встроенной базе. Не указывайте ссылки с ключами доступа.|Up to three HTTPS URLs for domain or hosts lists. Russian IPs only, according to the offline database. Never include access tokens.
 Только для доверенной сети. Панель доступна до 30 минут, пока открыт Центр. БайтДозор не создаёт разрешающих правил брандмауэра. Выберите локальный адрес компьютера.|Use a trusted network. The panel runs for up to 30 minutes with this window open. No incoming firewall exceptions are created. Choose your local address.
 Отсканируйте код обычной камерой. Сертификат создаётся для одного сеанса, поэтому браузер может показать предупреждение. Не устанавливайте сертификат в систему. Подтвердите устройство на компьютере. При перезагрузке страницы понадобится новый код.|Scan with your camera. Browsers may warn about the temporary certificate. Do not install it. Confirm the phone on the computer. Reloading requires a new code.
 Поминутная статистика хранится семь дней. Срок основной истории можно ограничить. Перед первой очисткой создаётся копия.|Minute history is kept for seven days. You can limit total history. A backup is made before the first cleanup.

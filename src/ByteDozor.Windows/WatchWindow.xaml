@@ -195,9 +195,9 @@
      <Border Style="{StaticResource Tile}">
       <StackPanel>
        <TextBlock Text="Обновления" Style="{StaticResource Heading}"/>
-       <TextBlock Text="Для закрытых выпусков проверка доступна при входе в установленный GitHub CLI. Можно открыть выпуски в браузере. Перед установкой выйдите из программы через значок совы." Style="{StaticResource Muted}"/>
+       <TextBlock Text="Проверка версии и загрузка установщика доступны на bytedozor.ru. Перед установкой выйдите из программы через значок совы." Style="{StaticResource Muted}"/>
        <WrapPanel Margin="0,12,0,0"><Button x:Name="CheckRelease" Content="Проверить версию" Click="CheckRelease_Click"/>
-        <Button Content="Открыть выпуски на GitHub" Click="Release_Click"/></WrapPanel>
+        <Button Content="Открыть выпуски на bytedozor.ru" Click="Release_Click"/></WrapPanel>
       </StackPanel>
      </Border>
      <Border Style="{StaticResource Tile}" Margin="0,12">
@@ -257,7 +257,7 @@
         <TextBlock x:Name="ShieldSource" Foreground="{DynamicResource Secondary}" Margin="12,0"/>
        </DockPanel>
        <CheckBox x:Name="ShieldAuto" Content="Проверять обновления раз в сутки при включённой защите" Margin="0,8,0,0"/>
-       <TextBlock Style="{StaticResource Muted}" Text="Список загружается с GitHub. Сервис видит IP подключения. История посещений не отправляется."/>
+       <TextBlock Style="{StaticResource Muted}" Text="Список загружается с bytedozor.ru. Сервис видит IP подключения. История посещений не отправляется."/>
       </StackPanel>
      </Border>
      <Border Style="{StaticResource Tile}" Margin="0,10,0,0">

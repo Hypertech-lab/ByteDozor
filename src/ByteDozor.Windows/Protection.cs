@@ -29,7 +29,7 @@ internal static class Protection
             if(name.Length is <4 or >253 || !name.Contains('.') || name.Any(c=>!char.IsAsciiLetterOrDigit(c) && c!='-' && c!='.'))continue;
             result.Add(name);
         }
-        if(result.Count is <1000 or >900000 || result.Overlaps(["google.com","github.com","microsoft.com","yandex.ru"]))
+        if(result.Count is <1000 or >900000 || result.Overlaps(["bytedozor.ru",RussiaNetwork.MeterHost,"common.dot.dns.yandex.net","google.com","github.com","microsoft.com","yandex.ru"]))
             throw new InvalidDataException("Список антифишинга не прошёл проверку.");
         return result;
     }
@@ -87,9 +87,9 @@ internal sealed partial class Shield
         ThreatStatus="Загрузка базы антифишинга…";
         try
         {
-            using var http=new HttpClient(new HttpClientHandler{UseCookies=false,AllowAutoRedirect=false})
+            using var http=new HttpClient(RussiaNetwork.Handler())
                 {Timeout=TimeSpan.FromSeconds(65),MaxResponseContentBufferSize=24000000};
-            var source=await http.GetStringAsync("https://raw.githubusercontent.com/Phishing-Database/Phishing.Database/master/phishing-domains-ACTIVE.txt",token);
+            var source=await http.GetStringAsync(RussiaNetwork.Site+"feeds/phishing.txt",token);
             var parsed=await Task.Run(()=>Protection.Parse(source),token);
             if(!Rules.Phishing || disposed)return;
             await File.WriteAllTextAsync(ThreatFile+".tmp",source,token);

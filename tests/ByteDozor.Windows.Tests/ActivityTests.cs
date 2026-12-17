@@ -13,13 +13,14 @@ internal static class ActivityTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request,CancellationToken token)
         {
             var url=request.RequestUri!;
-            Check(url.Host=="speed.cloudflare.com","fixed speed test target");
+            Check(url.Host=="speedtest.selectel.ru" && url.Scheme=="https","fixed speed test target");
             if(request.Method==HttpMethod.Post)
             {
+                Check(url.AbsolutePath=="/empty.php","Selectel upload path");
                 Check((await request.Content!.ReadAsByteArrayAsync(token)).Length==2000000,"speed test fixed upload size");
                 return new(HttpStatusCode.OK);
             }
-            int count=int.Parse(url.Query.Split('=')[1]);
+            int count=url.AbsolutePath switch{"/10MB"=>10485834,"/empty.php"=>0,_=>throw new Exception("unexpected speed path")};
             return new(HttpStatusCode.OK){Content=new ByteArrayContent(new byte[count])};
         }
     }

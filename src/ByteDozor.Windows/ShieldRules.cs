@@ -59,7 +59,7 @@ internal sealed record ShieldRules(string[] Allow,string[] Deny,bool Auto)
                 throw new InvalidDataException("Некорректная строка AdAway.");
             if(pair[1]=="localhost")continue;
             var name=Normalize(pair[1]);
-            if(name is "github.com" or "raw.githubusercontent.com" or "google.com" or "microsoft.com" or "yandex.ru" or "youtube.com")
+            if(name is "bytedozor.ru" or RussiaNetwork.MeterHost or "common.dot.dns.yandex.net" or "github.com" or "raw.githubusercontent.com" or "google.com" or "microsoft.com" or "yandex.ru" or "youtube.com")
                 throw new InvalidDataException("Список содержит недопустимое правило.");
             names.Add(name);
         }

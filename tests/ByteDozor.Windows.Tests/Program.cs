@@ -21,6 +21,11 @@ internal static partial class Program
         Directory.CreateDirectory(root);
         try
         {
+            if(args.Contains("--ru-live"))
+            {
+                RussiaTests.Live().GetAwaiter().GetResult();
+                return 0;
+            }
             if(args.Contains("--bounds"))
             {
                 new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
@@ -48,6 +53,7 @@ internal static partial class Program
             ShieldTests.Run(root,args.Contains("--shield-feed")).GetAwaiter().GetResult();
             paths.Store.Load();
             ProTests.Run(root).GetAwaiter().GetResult();
+            RussiaTests.Run();
             ActivityTests.Run(paths,args).GetAwaiter().GetResult();
             Paths.Write(paths.Settings,new Preferences{Limit=100});
             if(Paths.Read<Preferences>(paths.Settings)?.Limit!=100) throw new Exception("preferences");
@@ -72,14 +78,14 @@ internal static partial class Program
             if(SelfCheck.LocalBytes(paths.Store,day,@"C:\One\app.exe")!=20)
                 throw new Exception("self-check picked up unrelated traffic");
             Console.WriteLine("PASS: self-check isolates local traffic for the running executable");
-            var ipv4=PublicIp.Parse("""{"ok":true,"ip":"8.8.8.8","country":"us"}""");
+            var ipv4=PublicIp.Parse("8.8.8.8\n");
             if(ipv4.Country!="US" || ipv4.Address.ToString()!="8.8.8.8" || string.IsNullOrEmpty(ipv4.CountryName))
                 throw new Exception("IPv4 label");
-            var ipv6=PublicIp.Parse("""{"ok":true,"ip":"2606:4700:4700::1111","country":""}""");
+            var ipv6=PublicIp.Parse("2606:4700:4700::1111");
             if(ipv6.Country.Length!=2 || ipv6.Address.AddressFamily!=AddressFamily.InterNetworkV6)
                 throw new Exception("IPv6 country fallback");
             Console.WriteLine("PASS: public IPv4 and IPv6, local country fallback");
-            foreach(string response in new[]{"""{"ok":false}""","""{"ok":true,"ip":"bad"}""","""{"ok":true,"ip":"10.1.2.3"}"""})
+            foreach(string response in new[]{"","bad","10.1.2.3","127.0.0.1","::1","::ffff:192.168.3.5"})
             {
                 try { PublicIp.Parse(response); throw new Exception("Accepted invalid IP"); }
                 catch(InvalidDataException) { }

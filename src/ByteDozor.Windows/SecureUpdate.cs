@@ -23,23 +23,9 @@ internal static class SecureUpdate
         string path=Path.Combine(Paths.Installed,"update-"+Guid.NewGuid().ToString("N")+".exe");
         try
         {
-            string cli=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"GitHub CLI","gh.exe");
-            if(File.Exists(cli))
-            {
-                var args=new ProcessStartInfo(cli){UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Paths.Installed};
-                foreach(string a in new[]{"release","download","v"+version,"--repo","Hypertech-lab/ByteDozor","--pattern",name,"--output",path})args.ArgumentList.Add(a);
-                args.Environment["GH_PROMPT_DISABLED"]="1";
-                using var download=Process.Start(args)!;
-                using var kill=timeout.Token.Register(()=>{try{download.Kill();}catch(Exception){}});
-                await download.WaitForExitAsync(timeout.Token);
-                if(download.ExitCode!=0)return false;
-            }
-            else
-            {
-                using var client=new HttpClient(new HttpClientHandler{UseCookies=false}){MaxResponseContentBufferSize=180_000_000};
-                var data=await client.GetByteArrayAsync($"https://github.com/Hypertech-lab/ByteDozor/releases/download/v{version}/{name}",timeout.Token);
-                await File.WriteAllBytesAsync(path,data,timeout.Token);
-            }
+            using var client=new HttpClient(RussiaNetwork.Handler()){MaxResponseContentBufferSize=180_000_000,Timeout=TimeSpan.FromMinutes(5)};
+            var data=await client.GetByteArrayAsync($"{RussiaNetwork.Releases}v{version}/{name}",timeout.Token);
+            await File.WriteAllBytesAsync(path,data,timeout.Token);
             if(new FileInfo(path).Length is <1000000 or >180000000)return false;
             var start=new ProcessStartInfo(Path.Combine(Environment.SystemDirectory,@"WindowsPowerShell\v1.0\powershell.exe"))
                 {UseShellExecute=false,CreateNoWindow=true,WorkingDirectory=Paths.Installed};

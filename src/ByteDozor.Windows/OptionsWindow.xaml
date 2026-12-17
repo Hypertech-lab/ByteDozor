@@ -31,15 +31,15 @@
     <DockPanel Margin="0,0,0,6"><ComboBox DockPanel.Dock="Right" x:Name="Appearance" Width="150" Height="32">
      <ComboBoxItem Content="Ночная"/><ComboBoxItem Content="AMOLED"/><ComboBoxItem Content="Светлая"/>
     </ComboBox><TextBlock Text="Тема оформления"/></DockPanel>
-    <CheckBox x:Name="Updates" Content="Проверять обновления при запуске через GitHub"
-              ToolTip="Для закрытого репозитория нужен вход в установленный GitHub CLI. Установка только вручную."/>
+    <CheckBox x:Name="Updates" Content="Проверять обновления при запуске через bytedozor.ru"
+              ToolTip="Запрос версии на bytedozor.ru. В неподписанных сборках установка выполняется вручную."/>
     <CheckBox x:Name="Morning" Content="Показывать ночной отчёт после 07:00"/>
     <CheckBox x:Name="Speed" Content="Показывать скорость при наведении на сову в трее"/>
     <CheckBox x:Name="Private" Content="Скрыть IP в шапке и отключить просмотр адресов в эфире"/>
     <CheckBox x:Name="ToTray" Content="При закрытии сворачивать окно в трей"/>
     <CheckBox x:Name="RouteAlerts" Content="Уведомлять о новых зарубежных странах у программ"
               ToolTip="Сравнение с местной историей за 30 дней. Первое чтение проходит без уведомлений."/>
-    <CheckBox x:Name="ShowPublicIp" Content="Показывать внешний IP и страну через api.ipgeo.ru"/>
+    <CheckBox x:Name="ShowPublicIp" Content="Показывать внешний IP через Selectel и страну по локальной базе"/>
     <TextBlock Text="Встроенная база стран · DB-IP.com Country Lite · CC BY 4.0" Foreground="{DynamicResource Secondary}" FontSize="12"/>
     <TextBlock Text="Панель и уведомления работают, пока открыт БайтДозор. При установленной службе учёт продолжается и после выхода." Foreground="{DynamicResource Secondary}"/>
    </StackPanel>

@@ -39,14 +39,7 @@ internal static class DomainPolicy
     }
     internal static async Task<string[]> Download(Uri source,CancellationToken token)
     {
-        using var handler=new SocketsHttpHandler{UseProxy=false,UseCookies=false,AllowAutoRedirect=false,
-            ConnectCallback=async (context,t)=>{
-                var ips=await Dns.GetHostAddressesAsync(context.DnsEndPoint.Host,t);
-                if(ips.Length==0 || !ips.All(Public))throw new IOException("Адрес списка недоступен для загрузки.");
-                var s=new Socket(SocketType.Stream,ProtocolType.Tcp);
-                try{await s.ConnectAsync(ips,443,t);return new NetworkStream(s,true);}
-                catch{s.Dispose();throw;}
-            }};
+        using var handler=RussiaNetwork.Handler(customList:true);
         using var client=new HttpClient(handler){Timeout=TimeSpan.FromSeconds(15),MaxResponseContentBufferSize=1500000};
         var text=await client.GetStringAsync(source,token);
         return Shield.ParseExtra(text,3);

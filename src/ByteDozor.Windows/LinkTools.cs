@@ -17,8 +17,8 @@ internal partial class WatchWindow
         {
             using var timeout=CancellationTokenSource.CreateLinkedTokenSource(stop.Token);
             timeout.CancelAfter(TimeSpan.FromSeconds(45));
-            using var client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false});
-            using var response=await client.GetAsync("https://speedtest.selectel.ru/10MB",HttpCompletionOption.ResponseHeadersRead,timeout.Token);
+            using var client=new HttpClient(RussiaNetwork.Handler());
+            using var response=await client.GetAsync(RussiaNetwork.Download,HttpCompletionOption.ResponseHeadersRead,timeout.Token);
             response.EnsureSuccessStatusCode();
             if(response.Content.Headers.ContentLength is >11000000) throw new InvalidDataException();
             using var data=await response.Content.ReadAsStreamAsync(timeout.Token);

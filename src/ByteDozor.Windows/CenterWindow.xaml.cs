@@ -69,7 +69,7 @@ internal partial class CenterWindow : Window
         ShowWidget.IsChecked=Options.Widget;OpacitySlider.Value=Options.Opacity;Zoom.Value=Options.Scale;Alerts.IsChecked=Options.Alerts;
         Install.IsEnabled=SecureUpdate.Available;
         Install.IsChecked=Options.AutoInstall && Install.IsEnabled;
-        Signing.Text=Install.IsEnabled?"Загрузка с GitHub. Автоустановка только при совпадении проверенной подписи издателя.":"Автоустановка недоступна. Нужна подписанная сборка, установленная в Program Files.";
+        Signing.Text=Install.IsEnabled?"Загрузка с bytedozor.ru. Автоустановка только при совпадении проверенной подписи издателя.":"Автоустановка недоступна. Нужна подписанная сборка, установленная в Program Files.";
         custom=Options.Game;background=Options.Background;
         BuildTools(home);
         ready=true;
@@ -217,7 +217,7 @@ internal partial class CenterWindow : Window
     }
     private void History_Click(object sender,RoutedEventArgs e)
     {
-        if(Remember.IsChecked==true && !Confirm("Запрашивать адрес через api.ipgeo.ru каждые 15 минут при работающей программе и хранить до 100 смен за 30 дней на компьютере?")){Remember.IsChecked=false;return;}
+        if(Remember.IsChecked==true && !Confirm("Запрашивать адрес через Selectel каждые 15 минут при работающей программе и хранить до 100 смен за 30 дней на компьютере?")){Remember.IsChecked=false;return;}
         try{Options.History=Remember.IsChecked==true;Save();}catch(Exception ex){Status.Text=ex.Message;}
     }
     private void Clear_Click(object sender,RoutedEventArgs e)
@@ -245,7 +245,7 @@ internal partial class CenterWindow : Window
     private async void Protect_Click(object sender,RoutedEventArgs e)
     {
         if(shield==null || shield.Paused){Status.Text="Сначала возобновите защиту.";return;}
-        if(!Confirm("Включить Щит через локальный сценарий прокси Windows для текущего пользователя? Исключения сохранятся. Для антифишинга загрузится база с GitHub."+(scheduled==""?"":"\nПо расписанию будет включаться временное правило брандмауэра для "+scheduled)))return;
+        if(!Confirm("Включить Щит через локальный сценарий прокси Windows для текущего пользователя? Исключения сохранятся. Для антифишинга загрузится база с bytedozor.ru."+(scheduled==""?"":"\nПо расписанию будет включаться временное правило брандмауэра для "+scheduled)))return;
         var mask=0;
         for(int i=0;i<4;i++)if(((CheckBox)Family.Children[i]).IsChecked==true)mask|=1<<i;
         await Work(async ()=>{

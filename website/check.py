@@ -1,0 +1,65 @@
+"""Validate public paths, page metadata and the release catalog after build.py."""
+import json
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+from urllib.parse import urljoin, urlsplit
+from xml.etree import ElementTree as ET
+
+root = Path(sys.argv[1])
+site = 'https://bytedozor.ru/'
+pages = [loc.text for loc in ET.parse(root / 'sitemap.xml').findall('.//{*}loc')]
+assert len(pages) == len(set(pages)) >= 5
+assert site + 'sitemap.xml' in (root / 'robots.txt').read_text()
+catalog, = json.loads((root / 'releases/index.json').read_text())
+tag = catalog['tag_name']
+installer = f"releases/{tag}/ByteDozor-Setup-{tag[1:]}.exe"
+assert catalog['assets'] == [{'name': Path(installer).name, 'state': 'uploaded'}]
+assert (root / installer).is_file()
+
+
+class Scan(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.tags = []
+
+    def handle_starttag(self, tag, attrs):
+        self.tags.append((tag, dict(attrs)))
+
+
+titles, descriptions, ids, links = set(), set(), {}, []
+for url in pages:
+    assert url.startswith(site) and url.endswith('/')
+    html = (root / url[len(site):] / 'index.html').read_text(encoding='utf-8')
+    page = Scan()
+    page.feed(html)
+    assert html.count('<h1>') == 1
+    title, = re.findall('<title>(.*?)</title>', html)
+    titles.add(title)
+    ids[url] = {attrs['id'] for _, attrs in page.tags if 'id' in attrs}
+    desc, = [attrs['content'] for _, attrs in page.tags if attrs.get('name') == 'description']
+    descriptions.add(desc)
+    assert [attrs['href'] for _, attrs in page.tags if attrs.get('rel') == 'canonical'] == [url]
+    graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html)[1])['@graph']
+    if url == site:
+        assert graph[1]['downloadUrl'] == site + installer
+        assert any(a.get('href') == installer for t, a in page.tags if t == 'a')
+    for tag_name, attrs in page.tags:
+        if tag_name == 'img':
+            assert 'alt' in attrs
+        if 'data-screen' in attrs:
+            assert (root / (attrs['data-screen'] + '.png')).is_file()
+        for field in ('href', 'src'):
+            if field in attrs:
+                links.append(urljoin(url, attrs[field]))
+assert len(titles) == len(descriptions) == len(pages)
+for link in links:
+    assert link.startswith(site), link
+    dest = urlsplit(link)
+    if dest.path.endswith('/'):
+        target = site + dest.path[1:]
+        assert target in pages and (not dest.fragment or dest.fragment in ids[target]), link
+    else:
+        assert (root / dest.path[1:]).is_file(), link
+print('PASS:', len(pages), 'pages,', len(links), 'links, schema, canonical URLs and', tag)

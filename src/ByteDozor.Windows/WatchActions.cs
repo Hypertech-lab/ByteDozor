@@ -88,8 +88,8 @@ internal partial class WatchWindow
     }
     private void Release_Click(object sender,RoutedEventArgs e)
     {
-        try{Process.Start(new ProcessStartInfo("https://github.com/Hypertech-lab/ByteDozor/releases"){UseShellExecute=true});}
-        catch(Exception){SystemStatus.Text="Откройте github.com/Hypertech-lab/ByteDozor/releases в браузере.";}
+        try{Process.Start(new ProcessStartInfo(RussiaNetwork.Site){UseShellExecute=true});}
+        catch(Exception){SystemStatus.Text="Откройте bytedozor.ru в браузере.";}
     }
     private async void Backup_Click(object sender,RoutedEventArgs e)
     {

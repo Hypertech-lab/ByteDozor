@@ -45,7 +45,7 @@ internal partial class WatchWindow
             var rules=toggle && !enable?null:ReadShieldInputs();
             if(enable)
             {
-                string update=rules!.Auto?"Автообновление будет загружать список AdAway с GitHub и применять изменения раз в сутки.":"Автообновление выключено.";
+                string update=rules!.Auto?"Автообновление будет загружать список AdAway с bytedozor.ru и применять изменения раз в сутки.":"Автообновление выключено.";
                 if(!Confirm("Включить встроенный фильтр для текущего пользователя?\n\nПока БайтДозор работает, локальный сценарий прокси Windows направляет запросы из списка блокировки в Щит. Разрешённые сайты открываются напрямую. Файл hosts и DNS не меняются.\n\n"+update))
                 {ShieldMessage.Text="Изменения отменены.";return;}
             }
@@ -67,7 +67,7 @@ internal partial class WatchWindow
     private async void ShieldSave_Click(object sender,RoutedEventArgs e)=>await ApplyShield(false);
     private async void ShieldUpdate_Click(object sender,RoutedEventArgs e)
     {
-        if(guard==null || guard.Busy || !Confirm("Загрузить список AdAway с raw.githubusercontent.com? GitHub увидит IP подключения. При активном Щите новые правила будут применены сразу с сохранёнными исключениями."))return;
+        if(guard==null || guard.Busy || !Confirm("Загрузить список AdAway с bytedozor.ru? Сервер увидит IP подключения. При активном Щите новые правила будут применены сразу с сохранёнными исключениями."))return;
         await Manage(async ()=>
         {
             await guard.Refresh(stop.Token);

@@ -121,24 +121,25 @@ internal sealed class LinkMonitor
         using var ping=new Ping();
         try
         {
+            var target=(await RussiaNetwork.Resolve("yandex.ru",t).ConfigureAwait(false))[0];
             for(int i=0;i<5;i++)
             {
                 try
                 {
-                    var reply=await ping.SendPingAsync("yandex.ru",TimeSpan.FromSeconds(1.5),cancellationToken:t).ConfigureAwait(false);
+                    var reply=await ping.SendPingAsync(target,TimeSpan.FromSeconds(1.5),cancellationToken:t).ConfigureAwait(false);
                     if(reply.Status==IPStatus.Success)replies.Add(reply.RoundtripTime);
                 }
                 catch(Exception e) when(e is PingException or System.Net.Sockets.SocketException){}
                 if(i<4)await Task.Delay(250,t).ConfigureAwait(false);
             }
         }
-        catch(OperationCanceledException) when(!token.IsCancellationRequested){ }
+        catch(Exception e) when(!token.IsCancellationRequested && e is OperationCanceledException or IOException or System.Net.Sockets.SocketException){ }
         token.ThrowIfCancellationRequested();
         int? code=null;
         long? elapsed=null;
         try
         {
-            using var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false}){Timeout=TimeSpan.FromSeconds(5)};
+            using var http=new HttpClient(RussiaNetwork.Handler()){Timeout=TimeSpan.FromSeconds(5)};
             using var request=new HttpRequestMessage(HttpMethod.Head,"https://yandex.ru/");
             var timer=Stopwatch.StartNew();
             using var result=await http.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,token).ConfigureAwait(false);

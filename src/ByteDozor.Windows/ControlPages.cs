@@ -149,7 +149,7 @@ internal partial class CenterWindow
         Page(Card("Сайт не работает",Line(check,Act("Проверить адрес",()=>info.Text=shield!.Troubleshoot(check.Text),true)),info,
             Line(Btn("Разрешить на 10 минут",()=>Temporary(Uri.TryCreate(check.Text,UriKind.Absolute,out var u)?u.IdnHost:check.Text)),Act("Подписки и исключения",ShowSubscriptions))),
             Card("Собственные фильтры",Line(analytics,telemetry,daily),Hint("Маски поддоменов, по одной на строку. Например, *.ads.example. Сам корневой домен не блокируется."),masks,
-                Hint("До трёх HTTPS-ссылок на списки доменов или hosts. Адреса источников сохраняются локально. Не указывайте ссылки с ключами доступа."),sources,
+                Hint("До трёх HTTPS-ссылок на списки доменов или hosts. Загрузка только с российских IP по встроенной базе. Не указывайте ссылки с ключами доступа."),sources,
                 Line(Btn("Применить фильтры",async ()=>{
                     if(!Confirm("Сохранить правила Щита? При наличии ссылок списки будут загружены напрямую. Их серверы увидят IP компьютера."))return;
                     await shield!.CustomLists(Lines(sources),Lines(masks),analytics.IsChecked==true,telemetry.IsChecked==true,daily.IsChecked==true,stop.Token);

@@ -111,7 +111,7 @@ internal partial class CenterWindow
             Card("Подписки",Line(flags),Line(Btn("Применить и обновить",async ()=>{
                 if(shield==null)throw new InvalidOperationException("Щит недоступен.");
                 var mask=Enumerable.Range(0,3).Sum(i=>flags[i].IsChecked==true?1<<i:0);
-                if(mask!=0 && !Confirm("Загрузить выбранные списки с pgl.yoyo.org, GitHub или malware-filter.gitlab.io? Серверы выбранных списков увидят ваш IP. При включённом автообновлении списки обновляются ежедневно."))return;
+                if(mask!=0 && !Confirm("Загрузить выбранные списки с bytedozor.ru? Сервер увидит ваш IP. При включённом автообновлении списки обновляются ежедневно."))return;
                 await shield.Subscribe(mask,stop.Token);
             },true)),subs),
             Card("Временное исключение",Line(input,Btn("Разрешить на 10 минут",()=>Temporary(input.Text))),temp),
@@ -138,12 +138,12 @@ internal partial class CenterWindow
         ShowTests();
         Page(Card("Скорость интернета",last,Line(Hint("Тариф, Мбит/с"),plan,Btn("Начать замер",async ()=>{
             if(!double.TryParse(plan.Text,out var mb) || !(mb>=0 && mb<=1000000))throw new InvalidDataException("Укажите скорость тарифа или 0.");
-            if(!Confirm("Выполнить замер через speed.cloudflare.com? Расход около 12 МБ плюс служебный трафик. Сервер увидит ваш IP."))return;
+            if(!Confirm("Выполнить замер через Selectel в России (speedtest.selectel.ru)? Расход около 12,5 МБ плюс служебный трафик. Сервер увидит ваш IP."))return;
             Status.Text="Измеряем задержку, приём и передачу…";
             var sample=await LineMeter.Run(mb,stop.Token);
             desk.Tests.Insert(0,sample);desk.Tests=desk.Tests.Take(500).ToList();desk.Save();
             Options.Mbps=mb;Save();ShowTests();
-        },true)),Hint("Один поток HTTPS. Пинг и джиттер по 10 запросам ICMP. Если сервер не отвечает на ICMP, это ещё не означает потерю данных.")),
+        },true)),Hint("Selectel · Россия. Один поток HTTPS. Пинг и джиттер по 10 запросам ICMP. Если сервер не отвечает на ICMP, это ещё не означает потерю данных.")),
         Card("История по дням и часам",best,grid,Line(Act("Отчёт для провайдера",()=>{
             if(desk.Tests.Count==0)throw new InvalidOperationException("Сначала выполните замер.");
             var save=new SaveFileDialog{Filter="Текст|*.txt",FileName="ByteDozor-Speed-"+DateTime.Now.ToString("yyyyMMdd")+".txt"};

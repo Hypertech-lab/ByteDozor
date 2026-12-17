@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Windows;
@@ -9,7 +7,6 @@ namespace ByteDozor.Windows;
 
 internal static class ReleaseCheck
 {
-    private const string Endpoint="repos/Hypertech-lab/ByteDozor/releases?per_page=30";
     internal static readonly Version Current=Version.Parse(typeof(ReleaseCheck).Assembly.GetName().Version!.ToString(3));
     internal static Version Latest(string text)
     {
@@ -32,32 +29,9 @@ internal static class ReleaseCheck
     {
         using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
         timeout.CancelAfter(TimeSpan.FromSeconds(15));
-        var program=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles),"GitHub CLI","gh.exe");
-        if(File.Exists(program))
-        {
-            // Read release metadata only. GitHub CLI handles the user's own session.
-            var start=new ProcessStartInfo(program){UseShellExecute=false,RedirectStandardOutput=true,
-                RedirectStandardError=true,CreateNoWindow=true,WorkingDirectory=Path.GetDirectoryName(program)!};
-            start.ArgumentList.Add("api"); start.ArgumentList.Add("--hostname"); start.ArgumentList.Add("github.com");
-            start.ArgumentList.Add(Endpoint);
-            start.Environment["GH_PROMPT_DISABLED"]="1";start.Environment["GH_NO_UPDATE_NOTIFIER"]="1";
-            start.Environment["GH_TELEMETRY"]="0";
-            using var cli=Process.Start(start)??throw new IOException();
-            using var cancel=timeout.Token.Register(()=>{try{if(!cli.HasExited)cli.Kill();}catch(InvalidOperationException){}catch(System.ComponentModel.Win32Exception){}});
-            var output=cli.StandardOutput.ReadToEndAsync(timeout.Token);
-            var errors=cli.StandardError.ReadToEndAsync(timeout.Token);
-            await cli.WaitForExitAsync(timeout.Token);
-            await errors;
-            var text=await output;
-            if(cli.ExitCode==0)return Latest(text);
-            throw new InvalidOperationException("Проверьте вход в GitHub CLI и доступ к выпускам.");
-        }
-        using var client=new HttpClient(new HttpClientHandler{UseCookies=false,AllowAutoRedirect=false})
-            {MaxResponseContentBufferSize=2_000_000};
+        using var client=new HttpClient(RussiaNetwork.Handler()){MaxResponseContentBufferSize=2_000_000};
         client.DefaultRequestHeaders.UserAgent.ParseAdd("ByteDozor/"+Current);
-        using var response=await client.GetAsync("https://api.github.com/"+Endpoint,timeout.Token);
-        if(response.StatusCode==HttpStatusCode.NotFound)
-            throw new InvalidOperationException("Закрытый репозиторий. Откройте выпуски в браузере под своим аккаунтом.");
+        using var response=await client.GetAsync(RussiaNetwork.Releases+"index.json",timeout.Token);
         response.EnsureSuccessStatusCode();
         return Latest(await response.Content.ReadAsStringAsync(timeout.Token));
     }
@@ -76,7 +50,7 @@ public partial class MainWindow
                 if(await SecureUpdate.Prepare(version,closing.Token))return;
             }
             if(version>ReleaseCheck.Current && !closing.IsCancellationRequested && !game.Quiet)
-                tray.ShowBalloonTip(8000,"Доступен БайтДозор "+version,"Откройте «Мой дозор» → «Система» → «Открыть выпуски на GitHub».",Forms.ToolTipIcon.Info);
+                tray.ShowBalloonTip(8000,"Доступен БайтДозор "+version,"Откройте «Мой дозор» → «Система» → «Открыть выпуски на bytedozor.ru».",Forms.ToolTipIcon.Info);
         }
         catch(Exception){ /* Optional checks must not interrupt startup or collection. */ }
     }
@@ -90,10 +64,10 @@ internal partial class WatchWindow
         try
         {
             var version=await ReleaseCheck.Fetch(stop.Token);
-            SystemStatus.Text=version>ReleaseCheck.Current?$"Доступна версия {version}. Откройте выпуски на GitHub.":$"Установлена актуальная версия {ReleaseCheck.Current}.";
+            SystemStatus.Text=version>ReleaseCheck.Current?$"Доступна версия {version}. Откройте выпуски на bytedozor.ru.":$"Установлена актуальная версия {ReleaseCheck.Current}.";
         }
         catch(InvalidOperationException ex){SystemStatus.Text=ex.Message;}
-        catch(Exception){SystemStatus.Text="Проверка недоступна. Откройте выпуски на GitHub.";}
+        catch(Exception){SystemStatus.Text="Проверка недоступна. Откройте выпуски на bytedozor.ru.";}
         finally{CheckRelease.IsEnabled=true;}
     }
 }

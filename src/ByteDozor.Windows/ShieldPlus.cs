@@ -71,10 +71,8 @@ internal sealed partial class BrowserEndpoint
 internal sealed partial class Shield
 {
     internal static readonly string[] FeedNames=["Peter Lowe · реклама","NoCoin · майнеры","URLhaus · вредоносные сайты"];
-    private static readonly string[] Sources=[
-        "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext",
-        "https://raw.githubusercontent.com/hoshsadiq/adblock-nocoin-list/master/hosts.txt",
-        "https://malware-filter.gitlab.io/malware-filter/urlhaus-filter-domains-online.txt"];
+    private static readonly string[] Sources=new[]{"lowe","nocoin","urlhaus"}
+        .Select(name=>RussiaNetwork.Site+"feeds/"+name+".txt").ToArray();
     private sealed record FeedBundle(int Mask,DateTimeOffset At,string[][] Lists);
     private FeedBundle? bundle;
     private string BundleFile=>Path.Combine(root,"subscriptions.json");
@@ -96,13 +94,13 @@ internal sealed partial class Shield
             if(host.Length==0)continue;
             try{names.Add(ShieldRules.Normalize(host));}catch(InvalidDataException){}
         }
-        if(names.Count<(index==3?1:index==1?30:150) || names.Count>16000 || names.Overlaps(["github.com","google.com","microsoft.com","cloudflare.com","youtube.com","yandex.ru","vk.com","raw.githubusercontent.com","mail.ru","apple.com","www.google.com"]))
+        if(names.Count<(index==3?1:index==1?30:150) || names.Count>16000 || names.Overlaps(["bytedozor.ru",RussiaNetwork.MeterHost,"common.dot.dns.yandex.net","github.com","google.com","microsoft.com","cloudflare.com","youtube.com","yandex.ru","vk.com","raw.githubusercontent.com","mail.ru","apple.com","www.google.com"]))
             throw new InvalidDataException("Список неполный или содержит служебные домены.");
         return names.Order().ToArray();
     }
     internal static async Task<string[]> DownloadExtra(int i,CancellationToken token)
     {
-        using var client=new HttpClient(new HttpClientHandler{UseCookies=false,AllowAutoRedirect=false}){Timeout=TimeSpan.FromSeconds(20),MaxResponseContentBufferSize=3000000};
+        using var client=new HttpClient(RussiaNetwork.Handler()){Timeout=TimeSpan.FromSeconds(20),MaxResponseContentBufferSize=3000000};
         client.DefaultRequestHeaders.UserAgent.ParseAdd("ByteDozor/"+ReleaseCheck.Current);
         var text=await client.GetStringAsync(Sources[i],token).ConfigureAwait(false);
         return ParseExtra(text,i);

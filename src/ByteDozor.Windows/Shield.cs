@@ -122,7 +122,7 @@ internal sealed record ShieldDatabase(string Source,DateTimeOffset Checked);
 internal sealed partial class Shield : IDisposable
 {
     internal static string DataRoot=>Path.Combine(Paths.Installed,"ShieldData");
-    internal const string Url="https://raw.githubusercontent.com/AdAway/adaway.github.io/master/hosts.txt";
+    internal const string Url=RussiaNetwork.Site+"feeds/adaway.txt";
     private readonly ShieldHosts hosts;
     private readonly string root;
     private string Config=>Path.Combine(root,"shield.json");
@@ -290,7 +290,7 @@ internal sealed partial class Shield : IDisposable
     }
     private static async Task<string> Fetch(CancellationToken token)
     {
-        using var http=new HttpClient(new HttpClientHandler{UseCookies=false,AllowAutoRedirect=false})
+        using var http=new HttpClient(RussiaNetwork.Handler())
             {Timeout=TimeSpan.FromSeconds(18),MaxResponseContentBufferSize=2_000_000};
         http.DefaultRequestHeaders.UserAgent.ParseAdd("ByteDozor/"+ReleaseCheck.Current);
         using var response=await http.GetAsync(Url,token);

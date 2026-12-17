@@ -71,7 +71,7 @@ internal partial class CenterWindow
             _=Dispatcher.BeginInvoke(new Action(Close));
         }
         var update=Btn("Проверить и обновить",async ()=>{
-            if(!Confirm("Запросить выпуск на GitHub? Перед установкой будет создана копия данных. Подписанный установщик запустится при выходе."))return;
+            if(!Confirm("Запросить выпуск на bytedozor.ru? Перед установкой будет создана копия данных. Подписанный установщик запустится при выходе."))return;
             var next=await ReleaseCheck.Fetch(stop.Token);
             if(next<=ReleaseCheck.Current){Status.Text="Установлена актуальная версия.";return;}
             await Backup();

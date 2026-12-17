@@ -85,7 +85,7 @@
       <TextBlock Style="{StaticResource Hint}" Text="При выходе фильтр снимается до следующего запуска. При семейных ограничениях пауза недоступна."/>
       <CheckBox x:Name="Tracking" Content="Расширенный список трекеров"/>
       <CheckBox x:Name="Phishing" Content="Предупреждать о фишинговых доменах" Margin="0,8,0,0"/>
-      <TextBlock Style="{StaticResource Hint}" Text="Phishing.Database с GitHub, около 11 МБ. Локальная проверка событий DNS Windows. Предупреждение может поступить после открытия страницы."/>
+      <TextBlock Style="{StaticResource Hint}" Text="Phishing.Database с bytedozor.ru. Локальная проверка событий DNS Windows. Предупреждение может поступить после открытия страницы."/>
       <TextBlock Foreground="{DynamicResource Cyan}" x:Name="Threat"/>
      </StackPanel></Border>
      <Border Style="{StaticResource Card}"><StackPanel>
