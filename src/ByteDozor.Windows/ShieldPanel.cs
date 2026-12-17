@@ -13,6 +13,7 @@ internal partial class WatchWindow
         ShieldAllow.Text=string.Join(Environment.NewLine,current.Rules.Allow);
         ShieldDeny.Text=string.Join(Environment.NewLine,current.Rules.Deny);
         ShieldAuto.IsChecked=current.Rules.Auto;
+        ShieldAdLists.IsChecked=current.Rules.AdLists;
         ShieldMessage.Text=current.Warning+" "+current.BrowserStatus;
     }
     private void DrawShield()
@@ -32,9 +33,9 @@ internal partial class WatchWindow
         ShieldRuleLabel.Text=guard.Active?"Активных доменов":"Доменов в базе";
         ShieldRulesCount.Text=guard.Count.ToString("N0");
         ShieldNote.Text=$"{guard.ObserverStatus}    ·    Реклама и прочее за день ≈ {stats.Today.Ads:N0}. Учитываются отклонённые запросы браузеров. Категории приблизительные.";
-        ShieldSource.Text=guard.Busy?"Подождите…":guard.Updated is {} date?$"Обновлено {date.LocalDateTime:dd.MM.yyyy HH:mm}":"Встроенный список";
+        ShieldSource.Text=guard.Busy?"Подождите…":guard.Updated is {} date?$"Обновлено {date.LocalDateTime:dd.MM.yyyy HH:mm}":"Встроенные списки";
     }
-    private ShieldRules ReadShieldInputs()=>guard!.Rules with{Allow=ShieldRules.Parse(ShieldAllow.Text),Deny=ShieldRules.Parse(ShieldDeny.Text),Auto=ShieldAuto.IsChecked==true};
+    private ShieldRules ReadShieldInputs()=>guard!.Rules with{Allow=ShieldRules.Parse(ShieldAllow.Text),Deny=ShieldRules.Parse(ShieldDeny.Text),AdLists=ShieldAdLists.IsChecked==true,Auto=ShieldAuto.IsChecked==true};
     private async Task ApplyShield(bool toggle)
     {
         var current=guard;
@@ -45,7 +46,7 @@ internal partial class WatchWindow
             var rules=toggle && !enable?null:ReadShieldInputs();
             if(enable)
             {
-                string update=rules!.Auto?"Автообновление будет загружать список AdAway с bytedozor.ru и применять изменения раз в сутки.":"Автообновление выключено.";
+                string update=rules!.Auto?"Автообновление будет загружать базы рекламы с bytedozor.ru и применять изменения раз в сутки.":"Автообновление выключено.";
                 if(!Confirm("Включить встроенный фильтр для текущего пользователя?\n\nПока БайтДозор работает, локальный сценарий прокси Windows направляет запросы из списка блокировки в Щит. Разрешённые сайты открываются напрямую. Файл hosts и DNS не меняются.\n\n"+update))
                 {ShieldMessage.Text="Изменения отменены.";return;}
             }
@@ -67,7 +68,7 @@ internal partial class WatchWindow
     private async void ShieldSave_Click(object sender,RoutedEventArgs e)=>await ApplyShield(false);
     private async void ShieldUpdate_Click(object sender,RoutedEventArgs e)
     {
-        if(guard==null || guard.Busy || !Confirm("Загрузить список AdAway с bytedozor.ru? Сервер увидит IP подключения. При активном Щите новые правила будут применены сразу с сохранёнными исключениями."))return;
+        if(guard==null || guard.Busy || !Confirm("Загрузить базы рекламы с bytedozor.ru? Сервер увидит IP подключения. При активном Щите новые правила будут применены сразу с сохранёнными исключениями."))return;
         await Manage(async ()=>
         {
             await guard.Refresh(stop.Token);

@@ -1,5 +1,7 @@
 # Сторонние компоненты
 
+- Доменная база БайтДозора (BrowserDomains.txt.gz, browser-domains.txt) — производный список под [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). Исходники — The EasyList authors (https://easylist.to/), [EasyList](https://easylist.to/easylist/easylist.txt), [CC BY-SA 3.0](https://easylist.to/pages/licence.html), и [RU AdList](https://github.com/easylist/ruadlist), denis-ovs, Akuma, Radik245, Lain_13, dimisa, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). В адаптации оставлены безусловные доменные правила, удалены дубли, публичные суффиксы, служебные адреса и правила, пересекающиеся с распознанными исключениями. Код преобразования — website/browser_domains.py. Лицензия относится к этой базе.
+
 - [QRCoder 1.9.0](https://github.com/codebude/QRCoder) используется для создания QR-кода на компьютере. © Raffael Herrmann и Shane Krueger. Лицензия MIT включена в каталог licenses.
 - По запросу пользователя проверка связи направляет запросы к системному DNS, Яндекс DNS, Яндексу, Mail.ru и Selectel. Пользовательские домены из истории трафика в эти запросы не включаются.
 

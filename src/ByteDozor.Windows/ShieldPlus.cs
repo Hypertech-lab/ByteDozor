@@ -105,7 +105,7 @@ internal sealed partial class Shield
         var text=await client.GetStringAsync(Sources[i],token).ConfigureAwait(false);
         return ParseExtra(text,i);
     }
-    private HashSet<string> Combined(ShieldRules rules,HashSet<string> baseFeed)
+    private HashSet<string> Combined(ShieldRules rules,HashSet<string> baseFeed,BrowserDomains? next=null)
     {
         var result=rules.Effective(baseFeed);
         if(bundle!=null)
@@ -114,9 +114,11 @@ internal sealed partial class Shield
         if(rules.Telemetry)result.UnionWith(DomainPolicy.Telemetry);
         result.UnionWith(rules.Imported.Select(ShieldRules.Normalize));
         result.UnionWith(rules.Patterns.Select(DomainPolicy.Normalize));
-        if(rules.Patterns.Length>0)
-            foreach(var host in rules.Allow.Concat(temporary.Keys))
-                if(rules.Patterns.Any(p=>host.EndsWith(p[1..],StringComparison.Ordinal)))result.Add("!"+host);
+        var suffixes=BrowserMode && rules.AdLists?(next??domains):null;
+        suffixes?.AddTo(result);
+        foreach(var host in rules.Allow.Concat(temporary.Keys))
+            if(suffixes?.Matches(host)==true || rules.Patterns.Any(p=>host.EndsWith(p[1..],StringComparison.Ordinal)))
+                result.Add("!"+host);
         result.ExceptWith(rules.Allow);
         result.ExceptWith(temporary.Keys);
         return result;

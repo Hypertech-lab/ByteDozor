@@ -20,6 +20,7 @@ internal sealed record ShieldRules(string[] Allow,string[] Deny,bool Auto)
     public bool Analytics {get;init;}
     public DateTimeOffset Fetched {get;init;}
     public int ExtraFeeds {get;init;}
+    public bool AdLists {get;init;}=true;
     internal bool Restricted(int hour)=>Family!=0 && InHours(hour);
     internal bool InHours(int hour)=>(From==To || (From<To ? hour>=From && hour<To : hour>=From || hour<To));
     internal static readonly ShieldRules Empty=new([],[],false);

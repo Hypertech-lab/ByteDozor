@@ -124,7 +124,9 @@ internal static partial class Program
         Paths.Write(Path.Combine(root,"shield.json"),new ShieldRules(["news.example"],["ads.example"],true)
             {Patterns=["*.ads.example","*.tracker.example"]});
         Shield.SetupBrowser(dir,true,true,root);
-        using var guard=new Shield(dir,new ShieldHosts(Path.Combine(root,"fake-hosts")),false,new TestProxy());
+        var hosts=Path.Combine(root,"fake-hosts");
+        File.WriteAllText(hosts,"# Demo hosts file\n");
+        using var guard=new Shield(dir,new ShieldHosts(hosts),false,new TestProxy());
         guard.Load();
         guard.Stats.Restore(Enumerable.Range(0,30).Select(i=>new ShieldDay(day.AddDays(-i),
             i==0?162:random.Next(50,310),i==0?85:random.Next(30,120))).ToArray());

@@ -157,6 +157,10 @@ internal static class BrowserTests
         {
             guard.Load();
             Check(guard.Active && guard.Count>6000 && system.Settings.Flags==13,"browser installation independent of hosts and preserves autodetection flag");
+            var originalSource=BrowserDomains.Embedded.Value.Source;
+            var sample=originalSource.Split('\n').First(h=>h.EndsWith(".ru",StringComparison.Ordinal));
+            Check(guard.Count>45000 && guard.Explain("sub."+sample).StartsWith("Заблокирован") &&
+                  guard.Troubleshoot(sample).Contains("RU AdList"),"offline EasyList and RU AdList include descendants");
             var first=system.Settings.Url;
             var response=await http.GetAsync(first);
             Check(response.IsSuccessStatusCode && response.Content.Headers.ContentType?.MediaType=="application/x-ns-proxy-autoconfig","HTTP PAC local listener");
@@ -165,6 +169,8 @@ internal static class BrowserTests
             var address=system.Settings.Url;
             var pac=await http.GetStringAsync(address);
             Check(address!=first && pac.Length<1000000 && !pac.Contains("\"$doubleclick.net\"") && pac.Contains("\"$ads.example\""),"fresh script after rules, allow and deny");
+            Check(guard.Explain("sub."+sample).StartsWith("Заблокирован") && !guard.Explain(sample+".example").StartsWith("Заблокирован"),
+                "domain boundary is enforced");
             if(args.Contains("--preview"))
             {
                 File.WriteAllText("artifacts/test-shield.pac",pac,new UTF8Encoding(false));
@@ -235,6 +241,24 @@ internal static class BrowserTests
                 Check(engine.ExitCode==0 && guard.Stats.Events.Length==4,"independent V8 PAC download, evaluation and HTTPS CONNECT rejection");
             }
             if(args.Contains("--browser-smoke"))await ChromeTest(root,address,guard.Stats);
+            var originalRules=guard.Rules;
+            await guard.Change(originalRules with{AdLists=false},true);
+            Check(!guard.Explain("sub."+sample).StartsWith("Заблокирован") && guard.Explain("ads.example").StartsWith("Заблокирован"),
+                "turning off ad lists preserves manual rules");
+            await guard.Change(originalRules with{Allow=["allowed."+sample]},true);
+            Check(guard.Explain("allowed."+sample).Contains("белом") && guard.Explain("other."+sample).StartsWith("Заблокирован"),
+                "exact exception overrides suffix without unblocking siblings");
+            await guard.Change(originalRules,true);
+            var previousUrl=system.Settings.Url;
+            try
+            {
+                await guard.Refresh(default,_=>Task.FromResult(ShieldRules.Embedded()),_=>Task.FromResult(originalSource+"bytedozor.ru\n"));
+                throw new Exception("unsafe subscription accepted");
+            }
+            catch(InvalidDataException){}
+            Check(system.Settings.Url==previousUrl && guard.Active,"unsafe ad list update leaves live PAC untouched");
+            await guard.Refresh(default,_=>Task.FromResult(ShieldRules.Embedded()),_=>Task.FromResult(originalSource+"newads.example\n"));
+            Check(guard.Explain("x.newads.example").StartsWith("Заблокирован"),"new domain base applied with AdAway");
             await guard.Pause(5);
             Check(!guard.Active && guard.Paused && system.Settings==start,"pause restores original proxy");
             await guard.Resume();
@@ -271,7 +295,7 @@ internal static class BrowserTests
         Check(system.Settings==start && !File.Exists(Path.Combine(dir,"no-such-hosts")),"normal exit restored original settings without hosts");
         using(var guard=new Shield(dir,file,false,system))
         {
-            guard.Load();Check(guard.Active,"browser filter automatically resumes on reopening");
+            guard.Load();Check(guard.Active && guard.Explain("x.newads.example").StartsWith("Заблокирован"),"browser filter and cached ad lists resume on reopening");
             BrowserFilter.Recover(dir,system,Environment.ProcessId+1);
             Check(system.Settings!=start,"old watchdog cannot reset a later session");
             BrowserFilter.Recover(dir,system,Environment.ProcessId);

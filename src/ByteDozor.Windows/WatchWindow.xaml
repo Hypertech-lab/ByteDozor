@@ -253,11 +253,12 @@
       <StackPanel>
        <DockPanel>
         <Button x:Name="ShieldUpdate" DockPanel.Dock="Right" Content="Обновить базу" Click="ShieldUpdate_Click"/>
-        <TextBlock Text="База AdAway" Style="{StaticResource Heading}"/>
+        <TextBlock Text="Базы рекламы" Style="{StaticResource Heading}"/>
         <TextBlock x:Name="ShieldSource" Foreground="{DynamicResource Secondary}" Margin="12,0"/>
        </DockPanel>
-       <CheckBox x:Name="ShieldAuto" Content="Проверять обновления раз в сутки при включённой защите" Margin="0,8,0,0"/>
-       <TextBlock Style="{StaticResource Muted}" Text="Список загружается с bytedozor.ru. Сервис видит IP подключения. История посещений не отправляется."/>
+       <CheckBox x:Name="ShieldAdLists" Content="EasyList и RU AdList — блокировать рекламные домены и их поддомены" Margin="0,8,0,0"/>
+         <CheckBox x:Name="ShieldAuto" Content="Проверять обновления раз в сутки при включённой защите" Margin="0,8,0,0"/>
+       <TextBlock Style="{StaticResource Muted}" Text="Встроенные списки обновляются с bytedozor.ru. Сервис видит IP подключения. История посещений не отправляется."/>
       </StackPanel>
      </Border>
      <Border Style="{StaticResource Tile}" Margin="0,10,0,0">

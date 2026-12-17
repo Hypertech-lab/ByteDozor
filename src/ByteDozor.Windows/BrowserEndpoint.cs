@@ -29,11 +29,10 @@ internal sealed partial class BrowserEndpoint : IDisposable
         {
             Port=((IPEndPoint)listener.LocalEndpoint).Port;
             Url=$"http://127.0.0.1:{Port}/bytedozor/{Guid.NewGuid():N}.pac";
-            var list=string.Join(",",blocked.Order(StringComparer.Ordinal).Select(n=>"\"$"+n+"\":1"));
-            var script="var bd={"+list+"};\nfunction FindProxyForURL(url,host){\n"+
+            var script=PacTable.Build(blocked,CheckName)+"function FindProxyForURL(url,host){\n"+
                 "host=host.toLowerCase().replace(/\\.$/,'');\n"+
-                "if(bd['$!'+host]===1)return 'DIRECT';var suffix=host,dot;while((dot=suffix.indexOf('.'))>=0){suffix=suffix.substring(dot+1);if(bd['$*.'+suffix]===1)return 'PROXY 127.0.0.1:"+Port+"';}"+
-                "if(bd['$'+host]===1)return 'PROXY 127.0.0.1:"+Port+"';\nreturn 'DIRECT';\n}\n";
+                "if(bd['$!'+host]===1)return 'DIRECT';var suffix=host,dot;while((dot=suffix.indexOf('.'))>=0){suffix=suffix.substring(dot+1);if(bd['$*.'+suffix]===1||bd['$|'+suffix]===1)return 'PROXY 127.0.0.1:"+Port+"';}"+
+                "if(bd['$'+host]===1||bd['$|'+host]===1)return 'PROXY 127.0.0.1:"+Port+"';\nreturn 'DIRECT';\n}\n";
             if(script.Length>=1000000)throw new InvalidDataException("Слишком большой список для фильтра браузера.");
             pac=Encoding.ASCII.GetBytes(script);
             _=Serve();

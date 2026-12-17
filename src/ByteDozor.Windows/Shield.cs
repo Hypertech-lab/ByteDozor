@@ -118,7 +118,7 @@ internal sealed class ShieldObserver(ShieldStats stats) : IDisposable
     }
 }
 
-internal sealed record ShieldDatabase(string Source,DateTimeOffset Checked);
+internal sealed record ShieldDatabase(string Source,DateTimeOffset Checked,string? Domains=null);
 internal sealed partial class Shield : IDisposable
 {
     internal static string DataRoot=>Path.Combine(Paths.Installed,"ShieldData");
@@ -133,11 +133,14 @@ internal sealed partial class Shield : IDisposable
     internal string ObserverStatus=>BrowserMode?(Active?(browser!.Delivered?"Сценарий получен":"Ожидаем загрузку сценария"):"Локальный фильтр отключён"):observer?.Status??"Счётчик отключён";
     internal ShieldRules Rules {get;private set;}=ShieldRules.Empty;
     private HashSet<string> feed=[];
+    private BrowserDomains? domains;
+    private int activeCount,additionalCount;
+    private void CountDomains()=>additionalCount=domains==null?0:domains.Count-feed.Count(domains.Contains);
     private HashSet<string> active=[];
     private DateTimeOffset nextUpdate;
     private long nextSave;
     internal bool Active=>active.Count!=0;
-    internal int Count=>Active?active.Count:feed.Count;
+    internal int Count=>Active?activeCount:feed.Count+(Rules.AdLists?additionalCount:0);
     internal DateTimeOffset? Updated {get;private set;}
     internal string Warning {get;private set;}="";
     internal bool Busy {get;private set;}
@@ -171,6 +174,7 @@ internal sealed partial class Shield : IDisposable
     internal void Load()
     {
         feed=ShieldRules.ReadFeed(ShieldRules.Embedded());
+        if(BrowserMode)domains=BrowserDomains.Embedded.Value;
         try
         {
             var saved=Paths.Read<ShieldRules>(Config);
@@ -181,21 +185,28 @@ internal sealed partial class Shield : IDisposable
         {
             if(Paths.Read<ShieldDatabase>(Cache) is {} db)
             {
-                feed=ShieldRules.ReadFeed(db.Source);
-                Updated=db.Checked;
-                nextUpdate=db.Checked.AddDays(1);
+                var cached=ShieldRules.ReadFeed(db.Source);
+                if(BrowserMode && db.Domains!=null)domains=new BrowserDomains(db.Domains);
+                feed=cached;
+                if(!BrowserMode || !Rules.AdLists || db.Domains!=null)
+                {
+                    Updated=db.Checked;
+                    nextUpdate=db.Checked.AddDays(1);
+                }
             }
         }
         catch(Exception){Warning="Ошибка чтения базы. Используется встроенный список.";}
         try{Stats.Restore(Paths.Read<ShieldDay[]>(Counts));}catch(Exception){Warning="Не удалось прочитать статистику Щита.";}
         if(!BrowserMode)try{Observe(hosts.Inspect());}catch(Exception ex){Warning=ex.Message;}
         ReadExtras();
+        CountDomains();
         ReadSubscriptions();
         StartBrowser();
     }
     private void Observe(ShieldSection section)
     {
         active=section.Names;
+        activeCount=active.Count(h=>!h.StartsWith('!') && (h.StartsWith('|') || !active.Contains("|"+h)));
         if(!disposed && !BrowserMode)observer?.Set(active);
         SyncThreats();
     }
@@ -239,7 +250,8 @@ internal sealed partial class Shield : IDisposable
         }
         finally{Busy=false;}
     }
-    internal async Task Refresh(CancellationToken token,Func<CancellationToken,Task<string>>? get=null)
+    internal async Task Refresh(CancellationToken token,Func<CancellationToken,Task<string>>? get=null,
+        Func<CancellationToken,Task<string>>? getDomains=null)
     {
         if(Busy)throw new InvalidOperationException("Операция уже выполняется.");
         Busy=true;
@@ -247,10 +259,19 @@ internal sealed partial class Shield : IDisposable
         try
         {
             var text=await (get??Fetch)(token);
+            string? source=null;
+            if(BrowserMode && Rules.AdLists)
+            {
+                if(getDomains!=null)source=await getDomains(token);
+                else if(get==null)source=await FetchDomains(token);
+            }
             var now=DateTimeOffset.UtcNow;
-            var (names,result)=await Task.Run(()=>
+            var (names,result,next)=await Task.Run(()=>
             {
                 var parsed=ShieldRules.ReadFeed(text);
+                var updated=source==null?domains:new BrowserDomains(source);
+                if(updated!=null && domains!=null && (updated.Count<domains.Count*.8 || updated.Count>domains.Count*1.2))
+                    throw new InvalidDataException("Изменился объём доменной базы. Предыдущие правила сохранены.");
                 if(parsed.Count<feed.Count*0.7 || parsed.Count>feed.Count*1.5)
                     throw new InvalidDataException("Необычное изменение размера списка. Старая база сохранена.");
                 token.ThrowIfCancellationRequested();
@@ -258,7 +279,7 @@ internal sealed partial class Shield : IDisposable
                 ShieldSection? section=null;
                 if(Active && browser!=null)
                 {
-                    var names=Combined(Rules,parsed);
+                    var names=Combined(Rules,parsed,updated);
                     browser.Apply(names);
                     section=new("",names);
                 }
@@ -268,7 +289,7 @@ internal sealed partial class Shield : IDisposable
                     if(!before.Names.SetEquals(active))throw new IOException("Правила в hosts изменились. Перезапустите БайтДозор.");
                     section=hosts.Apply(Rules.Effective(parsed));
                 }
-                try{Paths.Write(Cache,new ShieldDatabase(text,now));}
+                try{Paths.Write(Cache,new ShieldDatabase(text,now,updated?.Source));}
                 catch
                 {
                     if(section!=null)
@@ -278,15 +299,24 @@ internal sealed partial class Shield : IDisposable
                     }
                     throw;
                 }
-                return (parsed,section);
+                return (parsed,section,updated);
             },token);
+            domains=next;
             if(result!=null)Observe(result);
             feed=names;
+            CountDomains();
             Updated=now;
             nextUpdate=now.AddDays(1);
             Warning="";
         }
         finally{Busy=false;}
+    }
+    private static async Task<string> FetchDomains(CancellationToken token)
+    {
+        using var http=new HttpClient(RussiaNetwork.Handler())
+            {Timeout=TimeSpan.FromSeconds(25),MaxResponseContentBufferSize=1800000};
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("ByteDozor/"+ReleaseCheck.Current);
+        return await http.GetStringAsync(BrowserDomains.Url,token);
     }
     private static async Task<string> Fetch(CancellationToken token)
     {

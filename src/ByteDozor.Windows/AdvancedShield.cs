@@ -10,15 +10,15 @@ internal static class DomainPolicy
 {
     internal static string Normalize(string raw)
     {
-        var prefix=raw.StartsWith("*.")?"*.":raw.StartsWith('!')?"!":"";
+        var prefix=raw.StartsWith("*.")?"*.":raw.StartsWith('!')?"!":raw.StartsWith('|')?"|":"";
         return prefix+ShieldRules.Normalize(raw[prefix.Length..]);
     }
     internal static bool Blocks(HashSet<string> rules,string host)
     {
         if(rules.Contains("!"+host))return false;
-        if(rules.Contains(host))return true;
+        if(rules.Contains(host) || rules.Contains("|"+host))return true;
         for(int dot=host.IndexOf('.');dot>=0;dot=host.IndexOf('.',dot+1))
-            if(rules.Contains("*"+host[dot..]))return true;
+            if(rules.Contains("*"+host[dot..]) || rules.Contains("|"+host[(dot+1)..]))return true;
         return false;
     }
     internal static readonly string[] Telemetry=["v10.events.data.microsoft.com","v20.events.data.microsoft.com","incoming.telemetry.mozilla.org","telemetry.mozilla.org","watson.telemetry.microsoft.com","metrics.ubuntu.com"];
@@ -83,6 +83,7 @@ internal sealed partial class Shield
     {
         var sources=new List<string>();
         if(feed.Contains(domain))sources.Add("AdAway");
+        if(BrowserMode && Rules.AdLists && domains!.Matches(domain))sources.Add("EasyList / RU AdList");
         if(Rules.Patterns.Any(x=>domain.EndsWith(x[1..],StringComparison.Ordinal)))sources.Add("маска");
         if(Rules.Deny.Contains(domain))sources.Add("вручную");
         if(Rules.Imported.Contains(domain))sources.Add("личный список");

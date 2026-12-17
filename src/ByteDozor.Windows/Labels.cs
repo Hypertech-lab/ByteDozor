@@ -144,7 +144,8 @@ ICMP · ответы|ICMP replies
 Трекеры за день ≈|Trackers today ≈
 Убрать старый блок БайтДозора из hosts|Remove legacy ByteDozor entries from hosts
 Обновить базу|Update lists
-База AdAway|AdAway list
+Базы рекламы|Ad blocking lists
+EasyList и RU AdList — блокировать рекламные домены и их поддомены|EasyList and RU AdList — block advertising domains and their subdomains
 Проверять обновления раз в сутки при включённой защите|Update daily while protection is active
 Всегда разрешать|Always allow
 Блокировать дополнительно|Also block
