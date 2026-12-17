@@ -9,7 +9,7 @@ namespace ByteDozor.Windows;
 
 internal static class MonthlyPoster
 {
-    internal static BitmapSource Render(TrafficRow[] source,DateOnly month,long ads)
+    internal static BitmapSource Render(TrafficRow[] source,DateOnly month,long ads,string? countryName=null)
     {
         var rows=source.Where(r=>r.Day.Month==month.Month && r.Day.Year==month.Year && r.Zone!=TrafficZone.Local).ToArray();
         var map=rows.GroupBy(x=>x.Country).ToDictionary(x=>x.Key,x=>x.Sum(r=>r.Total));
@@ -29,14 +29,15 @@ internal static class MonthlyPoster
                 dc.DrawText(ft,new(x,y));
             }
             dc.DrawRectangle(new LinearGradientBrush(Color.FromRgb(8,30,58),Color.FromRgb(5,16,39),45),null,new Rect(0,0,1280,580));
-            Label("БайтДозор    /    Интернет в цифрах",40,20,28,mint,750,true);
+            Label("БайтДозор    /    "+(countryName??"Интернет в цифрах"),40,20,28,mint,890,true);
             Label(month.ToString("MMMM yyyy",culture).ToUpper(culture),960,25,23,white,300,true);
             void Stat(int x,string title,string text){Label(title,x,88,21,muted);Label(text,x,115,36,white,290,true);}
             Stat(40,"Всего за месяц",Format(rows.Sum(x=>x.Total)));
             Stat(344,"Зарубежный",Format(rows.Where(x=>x.Zone==TrafficZone.Foreign).Sum(x=>x.Total)));
             Stat(658,"Получено",Format(rows.Sum(x=>x.Received)));
-            Stat(974,"Реклама и прочее",$"≈ {ads:N0}");
-            dc.PushTransform(new TranslateTransform(20,185));dc.PushTransform(new ScaleTransform(.64,.64));
+            if(countryName==null)Stat(974,"Реклама и прочее",$"≈ {ads:N0}");
+            else Stat(974,"Отправлено",Format(rows.Sum(x=>x.Sent)));
+            dc.PushTransform(new TranslateTransform(40,185));dc.PushTransform(new ScaleTransform(.61,.61));
             var top=map.Values.DefaultIfEmpty().Max();
             foreach(var land in WatchWindow.atlas.Value)
             {
@@ -57,7 +58,7 @@ internal static class MonthlyPoster
                 dc.DrawRoundedRectangle(mint,null,new(756,y+35,468d*app.Total/Math.Max(1,apps[0].Total),7),3,3);
                 y+=53;
             }
-            Label("Без локальной сети   ·   Счётчик блокировок Щита   ·   Карта Natural Earth",40,527,20,muted);
+            Label("Без локальной сети   ·   "+(countryName==null?"Счётчик блокировок Щита   ·   ":"")+"Карта Natural Earth",40,527,20,muted);
         }
         var image=new RenderTargetBitmap(1920,870,144,144,PixelFormats.Pbgra32);
         image.Render(visual);image.Freeze();

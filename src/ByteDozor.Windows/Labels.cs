@@ -10,6 +10,19 @@ internal static class Labels
 Центр управления|Control center
 Сохранить PNG|Save PNG
 Интернет в цифрах|Internet usage
+Топ приложений|Top apps
+Все страны|All countries
+Всего за месяц|Monthly total
+Реклама и прочее|Ads and other
+Обновлено|Updated
+трафика|of traffic
+Не удалось обновить данные|Refresh failed
+За этот месяц данных пока нет|No data for this month yet
+Пока нет данных по странам|No country data yet
+Выберите страну на карте, чтобы увидеть её приложения|Select a country to see its apps
+Выбрана страна. Нажмите ещё раз, чтобы снять фильтр|Click the country again to clear the filter
+Без локальной сети  ·  Карта Natural Earth|Excludes LAN  ·  Map by Natural Earth
+Изображение сохранено|Image saved
 Умный дозор|Insights
 Хранить смены IP до 30 дней|Keep IP changes for up to 30 days
 Очистить|Clear

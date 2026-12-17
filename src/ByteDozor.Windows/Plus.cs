@@ -273,6 +273,7 @@ public partial class MainWindow
             var rows=await Task.Run(()=>paths.Store.Snapshot(start,DateOnly.FromDateTime(now)));
             if(closing.IsCancellationRequested)return;
             var view=new CenterWindow(rows,settings,paths,connections,ledger,shield,game,index,desk,settings.PrivateScreen?"":publicIp?.Country??""){Owner=this};
+            view.MonthSource=(from,to)=>paths.Store.Snapshot(from,to,false);
             view.Requests=pendingApps;view.Once=approvedOnce;
             view.PhoneStatus=PhoneStatus;view.ReplacePreferences=ReplaceSettings;
             view.CheckCounters=DiagnoseCounter;

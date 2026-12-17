@@ -315,6 +315,30 @@ internal static partial class Program
                 Console.WriteLine("PASS: 1920px monthly PNG report with map");
                 var center=new CenterWindow(demo,new Preferences(),paths,adapters,new NetworkLedger(paths),previewGuard,new GameSession(),0,null,"RU"){Opacity=0,ShowInTaskbar=false,ShowActivated=false};
                 center.Show();
+                center.Width=center.MinWidth;center.UpdateLayout();
+                if(center.MonthStats.Rows!=2 || Grid.GetRow(center.MonthRanking)!=1)throw new Exception("narrow report");
+                center.Width=1100;center.UpdateLayout();
+                if(center.MonthStats.Rows!=1 || Grid.GetRow(center.MonthRanking)!=0)throw new Exception("wide report");
+                if(center.MonthSelection.Sum(x=>x.Total)!=33400000 || center.MonthApps.Children.Count!=2)throw new Exception("monthly total");
+                center.SelectRegion("DE");
+                if(center.MonthSelection.Single().App!="Steam" || center.MonthApps.Children.Count!=1 || center.MonthReset.Visibility!=Visibility.Visible)
+                    throw new Exception("country selection");
+                var reportDay=demo[0].Day;
+                TrafficRow[] newer=[demo[0],demo[1] with {Received=13000000},new(reportDay,"LAN","LAN",TrafficZone.Local,900,900)];
+                center.ApplyMonthSnapshot(reportDay,newer);
+                center.ApplyMonthSnapshot(reportDay,newer);
+                if(center.MonthSelection.Single().Total!=14000000 || center.MonthImage().PixelHeight!=870)throw new Exception("country refresh and export");
+                center.Month.SelectedIndex=1;
+                if(center.MonthSelection.Length!=0 || center.MonthReset.Visibility!=Visibility.Collapsed)throw new Exception("previous month");
+                center.Month.SelectedIndex=0;
+                if(center.MonthSelection.Sum(x=>x.Total)!=34400000)throw new Exception("refresh duplicated or included LAN");
+                center.ApplyMonthSnapshot(new DateOnly(reportDay.Year,reportDay.Month,1).AddMonths(1),newer);
+                if(center.MonthSelection.Length!=0)throw new Exception("month rollover");
+                center.Month.SelectedIndex=1;
+                if(center.MonthSelection.Sum(x=>x.Total)!=34400000)throw new Exception("month history");
+                center.ApplyMonthSnapshot(reportDay,demo);
+                center.Month.SelectedIndex=0;
+                Console.WriteLine("PASS: live monthly report, country, LAN exclusion, refresh and rollover");
                 static IEnumerable<ComboBox> Choices(DependencyObject root)
                 {
                     if(root is ComboBox c){yield return c;yield break;}
@@ -331,7 +355,7 @@ internal static partial class Program
                     if(page==2 && args.Contains("--dropdowns")){CheckDropdown(center.From,3);CheckDropdown(center.To,5);}
                     if(page==1 && args.Contains("--dropdowns"))CheckDropdown(center.Period,1);
                 }
-                if(center.Poster.Child is not Image || center.Family.Children.Count!=4 || center.Install.IsEnabled)throw new Exception("center controls");
+                if(center.MonthMap.Children.Count<100 || center.MonthStats.Children.Count!=4 || center.Family.Children.Count!=4 || center.Install.IsEnabled)throw new Exception("center controls");
                 Labels.English=true;Labels.Apply(center,true);
                 center.Select(12);center.UpdateLayout();
                 if(args.Contains("--preview"))SavePreview(center,"center-en.png");

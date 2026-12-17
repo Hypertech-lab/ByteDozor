@@ -43,7 +43,34 @@
         <ComboBox x:Name="Month" Width="180" SelectedIndex="0" Margin="0,0,10,0" DockPanel.Dock="Right" SelectionChanged="MonthChanged"><ComboBoxItem>Текущий месяц</ComboBoxItem><ComboBoxItem>Прошлый месяц</ComboBoxItem></ComboBox>
         <TextBlock Style="{StaticResource Title}" Text="Интернет в цифрах"/>
        </DockPanel>
-       <Viewbox Stretch="Uniform" MaxHeight="320" Margin="0,12,0,0"><Border x:Name="Poster"/></Viewbox>
+       <UniformGrid Rows="1" Columns="4" Margin="0,16,0,18" x:Name="MonthStats"/>
+       <Grid x:Name="MonthLayout" SizeChanged="MonthLayoutChanged">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="57*"/><ColumnDefinition Width="43*"/></Grid.ColumnDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <StackPanel x:Name="MonthGeography" Margin="0,0,20,0">
+         <DockPanel Height="34">
+          <Button DockPanel.Dock="Right" x:Name="MonthReset" Content="Все страны" Click="ClearRegion" Padding="10,4" Visibility="Collapsed"/>
+          <TextBlock x:Name="MonthRegion" FontSize="16" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" TextWrapping="NoWrap"/>
+         </DockPanel>
+         <Viewbox Stretch="Uniform" Margin="0,6,0,6">
+          <Canvas x:Name="MonthMap" Width="1080" Height="540" Background="Transparent"/>
+         </Viewbox>
+         <TextBlock x:Name="MonthHint" Foreground="{DynamicResource Secondary}" FontSize="12"/>
+        </StackPanel>
+        <StackPanel x:Name="MonthRanking" Grid.Column="1">
+         <DockPanel Height="34">
+          <TextBlock x:Name="MonthShare" DockPanel.Dock="Right" Foreground="{DynamicResource Secondary}" FontSize="12"/>
+          <TextBlock Text="Топ приложений" FontSize="16" FontWeight="SemiBold"/>
+         </DockPanel>
+         <StackPanel x:Name="MonthApps"/>
+        </StackPanel>
+       </Grid>
+       <Border Margin="0,14,0,0" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource Line}" Padding="0,10,0,0">
+        <DockPanel>
+         <TextBlock x:Name="MonthStamp" Foreground="{DynamicResource Mint}" FontSize="12" DockPanel.Dock="Right" Margin="6,0,0,0"/>
+         <TextBlock Text="Без локальной сети  ·  Карта Natural Earth" Foreground="{DynamicResource Secondary}" FontSize="12"/>
+        </DockPanel>
+       </Border>
       </StackPanel>
      </Border>
      <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Title}" Text="Умный дозор"/>

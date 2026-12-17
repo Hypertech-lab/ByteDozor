@@ -1,7 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
-using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using ByteDozor.Core;
 using Microsoft.Win32;
@@ -24,8 +23,6 @@ internal partial class CenterWindow : Window
     private int tab;
     private long readAt;
     private ResourceSampler? sampler;
-    private BitmapSource? poster;
-    private DateOnly month;
     private string custom,background,scheduled="";
     internal FamilyAccess? FamilyRules;
     internal Func<string> ProviderName=()=>"—", BackgroundUsage=()=>"";
@@ -94,7 +91,6 @@ internal partial class CenterWindow : Window
         if(index>=0 && index<Pages.Children.Count && SystemParameters.ClientAreaAnimation)
             Pages.Children[index].BeginAnimation(OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(.4,1,TimeSpan.FromMilliseconds(180)){FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop});
         if(tab!=3){sampler?.Dispose();sampler=null;}
-        if(tab==0)DrawMonth();
         if(tab==2 && shield!=null && !shield.Stats.Journal)Events.Visibility=Visibility.Collapsed;
         Refresh();
     }
@@ -107,6 +103,7 @@ internal partial class CenterWindow : Window
             firewall.Content=Labels.T("Сетевой экран")+(count==0?"":"  ·  "+count);
         }
         RefreshTools();
+        if(tab==0)RefreshMonth();
         if(tab==1)
         {
             Isp.Text=prefs.PrivateScreen?"Сведения о сети скрыты":"Провайдер · "+ProviderName();
@@ -164,23 +161,6 @@ internal partial class CenterWindow : Window
         }
         catch(Exception ex){Status.Text=ex.Message;}
         finally{sampling=false;}
-    }
-    private void DrawMonth()
-    {
-        var now=DateTime.Today;
-        var target=new DateOnly(now.Year,now.Month,1).AddMonths(Month.SelectedIndex==1?-1:0);
-        if(target==month)return;
-        month=target;
-        poster=MonthlyPoster.Render(rows,month,shield?.Stats.Ads(month)??0);
-        Poster.Child=new Image{Source=poster,Width=1280,Height=580};
-    }
-    private void MonthChanged(object sender,SelectionChangedEventArgs e){if(ready)DrawMonth();}
-    private void Export_Click(object sender,RoutedEventArgs e)
-    {
-        var dialog=new SaveFileDialog{Filter="Изображение PNG|*.png",FileName=$"ByteDozor-{month:yyyy-MM}.png"};
-        if(dialog.ShowDialog(this)!=true)return;
-        try{MonthlyPoster.Save(dialog.FileName,poster!);Status.Text="Отчёт сохранён · "+dialog.FileName;}
-        catch(Exception ex){Status.Text=ex.Message;}
     }
     private void DrawQuality()
     {
