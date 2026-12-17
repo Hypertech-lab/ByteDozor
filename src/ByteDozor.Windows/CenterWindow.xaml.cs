@@ -38,7 +38,6 @@ internal partial class CenterWindow : Window
         desk=activity??new();
         InitializeComponent();
         TitleBar.Attach(this);
-        MaxHeight=SystemParameters.WorkArea.Height;MaxWidth=SystemParameters.WorkArea.Width;
         foreach(var name in new[]{"Умный дозор","Мои сети","Защита","Ресурсы","Игровой режим","Виджет и система","Щит и проверка","Скорость","Домашняя сеть","Уведомления","Экономия","3D-глобус","Сетевой экран","Анализ трафика","Диагностика сети","Приватность","Телефон","Обслуживание","Фильтры Щита"})
         {
             var i=Navigation.Children.Count;

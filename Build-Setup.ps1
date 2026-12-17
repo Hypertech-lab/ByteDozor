@@ -34,6 +34,8 @@ dotnet tests\ByteDozor.Tests\bin\Release\net10.0\ByteDozor.Tests.dll $db
 if($LASTEXITCODE){throw 'Database validation failed'}
 dotnet tests\ByteDozor.Windows.Tests\bin\Release\net10.0-windows\ByteDozor.Windows.Tests.dll --ui --plan --dropdowns
 if($LASTEXITCODE){throw 'Windows checks failed'}
+dotnet tests\ByteDozor.Windows.Tests\bin\Release\net10.0-windows\ByteDozor.Windows.Tests.dll --bounds
+if($LASTEXITCODE){throw 'Window size checks failed'}
 $target=$payload
 . "$PSScriptRoot\installer\Copy-Licenses.ps1"
 Set-ByteDozorSignature (Join-Path $payload 'ByteDozor.exe')

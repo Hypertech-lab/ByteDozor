@@ -14,6 +14,13 @@ internal static class TitleBar
 
     internal static void Attach(Window window)
     {
+        // Limit only the initial size. A maximized HWND includes off-screen resize borders.
+        if(window.ResizeMode is ResizeMode.CanResize or ResizeMode.CanResizeWithGrip)
+        {
+            var area=SystemParameters.WorkArea;
+            if(window.Width>area.Width) window.Width=area.Width;
+            if(window.Height>area.Height) window.Height=area.Height;
+        }
         Palette.Apply(window);
         window.SourceInitialized += (_, _) => Apply(window);
         window.Loaded += (_, _) => { Apply(window);if(Labels.English)Labels.Apply(window,true); };

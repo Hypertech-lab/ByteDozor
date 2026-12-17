@@ -13,6 +13,10 @@ if($program.VersionInfo.ProductVersion -ne '0.15.0'){throw 'Use the original cle
 foreach($file in Get-ChildItem -LiteralPath $dir -File -Recurse){
     if($file.Name -match '^(settings|activity|status|shield|traffic)\.' -or $file.Extension -in '.pfx','.bak','.tmp','.log','.db','.key'){throw 'Unexpected private or runtime data in payload'}
 }
-& $Compiler /Q "/DBuildVersion=0.15.0" "/DRollbackFrom=0.20.0" "/DPayload=$dir" "$PSScriptRoot\ByteDozor.iss"
+$version=([xml](Get-Content (Join-Path $root 'Directory.Build.props') -Raw)).Project.PropertyGroup.Version
+if($version -notmatch '^\d+\.\d+\.\d+$'){throw 'Invalid release version'}
+$out=Join-Path $root "artifacts\$version"
+New-Item -Path $out -ItemType Directory -Force | Out-Null
+& $Compiler /Q "/O$out" "/DBuildVersion=0.15.0" "/DRollbackFrom=$version" "/DPayload=$dir" "$PSScriptRoot\ByteDozor.iss"
 if($LASTEXITCODE){throw 'Rollback installer compilation failed.'}
-Get-FileHash -LiteralPath (Join-Path $root 'artifacts\ByteDozor-Rollback-0.15.0.exe')
+Get-FileHash -LiteralPath (Join-Path $out 'ByteDozor-Rollback-0.15.0.exe')

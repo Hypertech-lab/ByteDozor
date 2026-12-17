@@ -35,7 +35,6 @@ public partial class MainWindow
     private bool full;
     private WindowState beforeFull;
     private WindowStyle beforeStyle;
-    private double widthLimit,heightLimit;
     private readonly RotateTransform turnHead=new();
     private void DisplaySetup()
     {
@@ -52,12 +51,12 @@ public partial class MainWindow
                 e.Handled=true;if(e.IsRepeat)return;
                 if(!full)
                 {
-                    beforeFull=WindowState;beforeStyle=WindowStyle;widthLimit=MaxWidth;heightLimit=MaxHeight;
-                    WindowState=WindowState.Normal;WindowStyle=WindowStyle.None;MaxWidth=MaxHeight=double.PositiveInfinity;WindowState=WindowState.Maximized;
+                    beforeFull=WindowState;beforeStyle=WindowStyle;
+                    WindowState=WindowState.Normal;WindowStyle=WindowStyle.None;WindowState=WindowState.Maximized;
                 }
                 else
                 {
-                    WindowState=WindowState.Normal;WindowStyle=beforeStyle;MaxWidth=widthLimit;MaxHeight=heightLimit;WindowState=beforeFull;
+                    WindowState=WindowState.Normal;WindowStyle=beforeStyle;WindowState=beforeFull;
                 }
                 full=!full;
             }

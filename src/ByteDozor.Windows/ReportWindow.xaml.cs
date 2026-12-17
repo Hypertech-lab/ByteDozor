@@ -29,8 +29,6 @@ internal partial class ReportWindow : Window
     {
         InitializeComponent();
         TitleBar.Attach(this);
-        MaxHeight=SystemParameters.WorkArea.Height;
-        MaxWidth=SystemParameters.WorkArea.Width;
         analysis=report; usage=apps; budget=cycle; today=date;
         Headline.Text=app==null?"Куда ушёл трафик?":"Расход  ·  "+app;
         Dates.Text=$"{report.Period.Label}    /    Ранее   {report.Period.Previous.Label}";

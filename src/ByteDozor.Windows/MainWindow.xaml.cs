@@ -33,8 +33,6 @@ public partial class MainWindow : Window
         VersionLabel.Text="БайтДозор "+ReleaseCheck.Current;
         TitleBar.Attach(this);
         Dashboard.SizeChanged+=(_,_)=>AdaptSpacing();
-        MaxHeight = SystemParameters.WorkArea.Height;
-        MaxWidth = SystemParameters.WorkArea.Width;
         ToggleButton.IsEnabled=AppButton.IsEnabled=false;
         timer.Tick+=async (_,_)=>await RefreshAsync();
         Loaded+=OnLoad;

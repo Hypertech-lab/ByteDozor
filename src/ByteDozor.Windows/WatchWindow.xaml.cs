@@ -62,8 +62,6 @@ internal partial class WatchWindow : Window
     {
         InitializeComponent();
         TitleBar.Attach(this);
-        MaxHeight=SystemParameters.WorkArea.Height;
-        MaxWidth=SystemParameters.WorkArea.Width;
         rows=snapshot; prefs=settings; paths=files; history=network;
         InitializeShield(guard);
         Interval.ItemsSource=LinkMonitor.Intervals.Select(m=>m==0?"Выключено":$"Каждые {m} мин").ToArray();

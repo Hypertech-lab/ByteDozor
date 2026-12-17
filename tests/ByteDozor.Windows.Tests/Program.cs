@@ -21,6 +21,12 @@ internal static partial class Program
         Directory.CreateDirectory(root);
         try
         {
+            if(args.Contains("--bounds"))
+            {
+                new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
+                WindowBoundsTests.Run();
+                return 0;
+            }
             if(args.Contains("--gallery"))
             {
                 new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
