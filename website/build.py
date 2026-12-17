@@ -1,4 +1,4 @@
-"""Build a self-contained site from the checked installers and demo screenshots."""
+"""Build the public site from the checked installers and demo screenshots."""
 import hashlib
 import json
 import re
@@ -23,9 +23,13 @@ release = f'releases/v{version}/'
 (out / release).mkdir(parents=True, exist_ok=True)
 setup = artifacts / f'ByteDozor-Setup-{version}.exe'
 rollback = artifacts / version / 'ByteDozor-Rollback-0.15.0.exe'
+metrika = (here / 'metrika.html').read_text(encoding='utf-8').strip()
 
 
 def write(name, content):
+    if name.endswith('.html'):
+        body, = re.finditer(r'<body\b[^>]*>', content)
+        content = content[:body.end()] + '\n' + metrika + content[body.end():]
     (out / name).write_text(content.strip() + '\n', encoding='utf-8', newline='\n')
 
 

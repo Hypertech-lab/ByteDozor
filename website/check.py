@@ -12,6 +12,7 @@ from xml.etree import ElementTree as ET
 
 root = Path(sys.argv[1])
 site = 'https://bytedozor.ru/'
+pixel = 'https://mc.yandex.ru/watch/115161191'
 pages = [loc.text for loc in ET.parse(root / 'sitemap.xml').findall('.//{*}loc')]
 assert len(pages) == len(set(pages)) >= 6 and site + 'licenses/' in pages
 assert site + 'sitemap.xml' in (root / 'robots.txt').read_text()
@@ -38,6 +39,9 @@ for url in pages:
     page = Scan()
     page.feed(html)
     assert html.count('<h1>') == 1
+    assert html.count('https://mc.yandex.ru/metrika/tag.js?id=115161191') == 1
+    assert html.count("ym(115161191, 'init'") == 1 and 'webvisor:true' in html
+    assert html.count(pixel) == 1 and pixel in re.search('<noscript>(.*?)</noscript>', html, re.S)[1]
     footer = re.search('<footer.*?</footer>', html, re.S)[0]
     assert '© БайтДозор' in footer and 'Hypertech-lab' not in footer
     assert 'ByteDozor-Rollback-' not in html and 'Вернуться к версии' not in html
@@ -52,6 +56,7 @@ for url in pages:
     assert [attrs['href'] for _, attrs in page.tags if attrs.get('rel') == 'canonical'] == [url]
     graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html)[1])['@graph']
     if url == site:
+        assert '<meta name="yandex-verification" content="7de53580b7d15d11" />' in html.split('</head>')[0]
         assert 'Предварительная версия без цифровой подписи' not in html
         archive, = re.findall(r'href="(extension/ByteDozor-Shield-[0-9.]+\.zip)"', html)
         package = root / archive
@@ -72,6 +77,8 @@ for url in pages:
         for field in ('href', 'src'):
             if field in attrs:
                 link = urljoin(url, attrs[field])
+                if tag_name == 'img' and field == 'src' and link == pixel:
+                    continue
                 if url == site + 'licenses/' and tag_name == 'a':
                     if link.startswith('https://') and urlsplit(link).hostname != 'bytedozor.ru':
                         continue
