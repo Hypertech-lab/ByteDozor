@@ -1,0 +1,21 @@
+[data-bytedozor-hidden] { display: none !important; }
+[data-bytedozor-select] {
+    cursor: crosshair !important;
+    outline: 3px solid #00dcb3 !important;
+    outline-offset: -3px !important;
+}
+[data-bytedozor-prompt] {
+    all: initial !important;
+    position: fixed !important;
+    z-index: 2147483647 !important;
+    bottom: 24px !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    pointer-events: none !important;
+    padding: 12px 20px !important;
+    font: 500 15px/1.5 system-ui, sans-serif !important;
+    background: #08162b !important;
+    border: 1px solid #24efcc !important;
+    border-radius: 12px !important;
+    color: #fff !important;
+}

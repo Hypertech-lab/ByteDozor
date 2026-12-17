@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>БайтДозор · Щит</title>
+  <link rel="stylesheet" href="popup.css">
+  <script defer src="popup.js"></script>
+</head>
+<body>
+  <header>
+    <img src="owl.png" alt="" width="40" height="40">
+    <div><h1><b>Байт</b>Дозор</h1><span>Щит для Поиска</span></div>
+    <label title="Скрывать рекламу в поиске Яндекса">
+      <input type="checkbox" role="switch" id="enabled" aria-label="Скрывать рекламу в поиске Яндекса" disabled>
+      <i></i>
+    </label>
+  </header>
+  <main>
+    <section aria-live="polite">
+      <strong id="count">—</strong>
+      <div id="status">Проверяем вкладку…</div>
+    </section>
+    <button id="pick" disabled>Скрыть блок вручную</button>
+    <button id="reset" hidden>Вернуть скрытые вручную</button>
+    <p id="hint">Работает на страницах поиска Яндекса. Запросы и историю не сохраняет.</p>
+  </main>
+</body>
+</html>

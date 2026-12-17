@@ -24,6 +24,18 @@ if (root / catalog).exists():
         raise ValueError('Refusing to downgrade the live site')
 
 files = []
+zip_links = re.findall(r'href="(extension/ByteDozor-Shield-\d+\.\d+\.\d+\.zip)"',
+                        (stage / 'index.html').read_text(encoding='utf-8'))
+if len(zip_links) != 1:
+    raise ValueError('Missing extension archive')
+archive = Path(zip_links[0])
+signature = archive.with_suffix('.zip.sha256')
+digest = hashlib.sha256((stage / archive).read_bytes()).hexdigest()
+if (stage / signature).read_text().strip() != digest + '  ' + archive.name:
+    raise ValueError('Wrong extension checksum')
+if (root / archive).exists() and hashlib.sha256((root / archive).read_bytes()).hexdigest() != digest:
+    raise ValueError('Extension version already exists with different content')
+files.extend([archive, signature])
 for name in (setup, 'ByteDozor-Rollback-0.15.0.exe'):
     binary = Path('releases', tag, name)
     checksum = binary.with_suffix('.exe.sha256')

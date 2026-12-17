@@ -9,6 +9,7 @@ from xml.etree import ElementTree as ET
 
 from guides import GUIDES
 from notices import render_notices
+from pack_extension import package
 
 base = 'https://bytedozor.ru/'
 here = Path(__file__).resolve().parent
@@ -71,6 +72,7 @@ def links(except_slug=None, prefix=''):
         for slug, title, *_ in GUIDES if slug != except_slug) + '</div>'
 
 
+shield_version, shield_zip = package(repo, out / 'extension')
 home = (here / 'index.html').read_text(encoding='utf-8')
 title = re.search('<title>(.*?)</title>', home)[1]
 description = re.search('name="description" content="(.*?)"', home)[1]
@@ -82,6 +84,7 @@ seo = metadata('', title, description, 'dashboard', [
      'downloadUrl': base + release + setup.name, 'author': {'@type': 'Organization', 'name': 'Hypertech-lab'}}
 ])
 for key, value in dict(version=version, setup=release + setup.name,
+                       extension=shield_zip.relative_to(out).as_posix(), shield_version=shield_version,
                        size=f'{setup.stat().st_size / 1e6:.1f}'.replace('.', ','), seo=seo, guides=links()).items():
     home = home.replace('{{' + key + '}}', value)
 if '{{' in home:
@@ -98,6 +101,8 @@ for slug, heading, desc, shot, alt, sections in GUIDES:
                  {'@type': 'ListItem', 'position': 1, 'name': 'БайтДозор', 'item': base},
                  {'@type': 'ListItem', 'position': 2, 'name': heading, 'item': base + path}]}]
     content = ''.join(f'<h2>{escape(h)}</h2><p>{escape(p)}</p>' for h, p in sections)
+    if slug == 'blokirovka-reklamy':
+        content += '<p class="links"><a href="../#extension">Как скрывать баннеры в поиске Яндекса →</a></p>'
     write(path + 'index.html', f'''<!doctype html>
 <html lang="ru"><head>
   <meta charset="utf-8">

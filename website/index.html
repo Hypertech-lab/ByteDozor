@@ -14,7 +14,7 @@
 <body>
 <header class="wrap">
   <a class="brand" href="#top"><img src="owl.png" alt="" width="44" height="44"><span><b>Байт</b>Дозор</span></a>
-  <nav aria-label="Навигация"><a href="#features">Возможности</a><a href="#guides">Руководства</a><a href="#answers">Вопросы</a></nav>
+  <nav aria-label="Навигация"><a href="#features">Возможности</a><a href="#extension">Расширение</a><a href="#guides">Руководства</a><a href="#answers">Вопросы</a></nav>
   <a class="version" href="#release">Версия {{version}} <span aria-hidden="true">↓</span></a>
 </header>
 <main id="top">
@@ -27,7 +27,6 @@
         <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M1 4.5 10.5 3v8H1zm11-1.7L23 1v10H12zM1 12.5h9.5v8.4L1 19.5zm11 0h11V23l-11-1.8z"/></svg>Скачать для Windows
       </a>
       <div class="meta">Windows 10 и 11 · x64 · {{size}} МБ</div>
-      <a class="minor" href="#release">Предварительная версия без цифровой подписи</a>
     </div>
     <div class="preview">
       <a class="frame" href="dashboard.png" aria-label="Открыть снимок крупно">
@@ -47,6 +46,32 @@
       <article><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M3 26h26M7 21v-7m9 7V5m9 16V9"/></svg><h3>Расход и прогноз</h3><p>Нажмите на высокий столбец графика, чтобы найти причину всплеска. Сравните две недели и оцените запас трафика.</p></article>
       <article><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><ellipse cx="16" cy="16" rx="6" ry="13"/><path d="M3 16h26"/></svg><h3>Связь и скорость</h3><p>Проверьте загрузку, отдачу и задержку через Selectel. Сохраните историю замеров и отчёт для провайдера.</p></article>
       <article><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2 27 6v8c0 7-5 12-11 16C10 26 5 21 5 14V6zM11 15l4 4 7-8"/></svg><h3>Щит для браузера</h3><p>Встроенный фильтр блокирует рекламные домены и трекеры в браузерах с системным прокси. Доменные правила EasyList и RU AdList работают без расширений.</p></article>
+    </div>
+  </section>
+  <section class="wrap block split" id="extension">
+    <div>
+      <div class="eyebrow"><i></i> Расширение · {{shield_version}} · Бета</div>
+      <h2>Щит для Поиска</h2>
+      <p>Яндекс Браузер, Chrome и Edge на ПК</p>
+    </div>
+    <div>
+      <p>Скрывает распознанные рекламные карточки и баннеры в результатах поиска Яндекса. Если реклама осталась, нажмите на сову, выберите «Скрыть блок вручную» и укажите карточку.</p>
+      <a class="download" href="{{extension}}" download>Скачать расширение · ZIP ↓</a>
+      <a class="minor" href="{{extension}}.sha256">Контрольная сумма SHA-256</a>
+      <details>
+        <summary>Как установить расширение</summary>
+        <ol>
+          <li>Распакуйте ZIP в отдельную папку. Оставьте её на компьютере после установки.</li>
+          <li>Введите в адресную строку <code>browser://extensions</code> в Яндекс Браузере, <code>chrome://extensions</code> в Chrome или <code>edge://extensions</code> в Edge.</li>
+          <li>Включите режим разработчика, нажмите «Загрузить распакованное расширение» и выберите папку с файлом <code>manifest.json</code>.</li>
+          <li>Обновите уже открытые вкладки поиска Яндекса. В меню расширений можно закрепить сову на панели.</li>
+        </ol>
+        <p>Бета-версия устанавливается и обновляется вручную, отдельно от программы для Windows. Для обновления замените файлы в той же папке и нажмите кнопку перезагрузки расширения.</p>
+      </details>
+      <details>
+        <summary>Какие данные доступны расширению</summary>
+        <p>Расширение работает только на страницах поиска yandex.ru и ya.ru, включая адреса с www. Оно анализирует разметку на устройстве и сохраняет только состояние переключателя. Запросы, историю и содержимое страниц никуда не отправляет.</p>
+      </details>
     </div>
   </section>
   <section class="wrap block" id="guides"><h2>Как пользоваться БайтДозором</h2>{{guides}}</section>

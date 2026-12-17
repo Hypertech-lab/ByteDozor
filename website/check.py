@@ -3,6 +3,9 @@ import json
 import re
 import sys
 from html.parser import HTMLParser
+from hashlib import sha256
+from zipfile import ZipFile
+from pack_extension import FILES
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree as ET
@@ -49,6 +52,15 @@ for url in pages:
     assert [attrs['href'] for _, attrs in page.tags if attrs.get('rel') == 'canonical'] == [url]
     graph = json.loads(re.search(r'<script type="application/ld\+json">(.*?)</script>', html)[1])['@graph']
     if url == site:
+        assert 'Предварительная версия без цифровой подписи' not in html
+        archive, = re.findall(r'href="(extension/ByteDozor-Shield-[0-9.]+\.zip)"', html)
+        package = root / archive
+        assert package.with_suffix('.zip.sha256').read_text().strip() == sha256(package.read_bytes()).hexdigest() + '  ' + package.name
+        with ZipFile(package) as zipped:
+            assert tuple(zipped.namelist()) == FILES and zipped.testzip() is None
+            manifest = json.loads(zipped.read('manifest.json'))
+            assert package.name == 'ByteDozor-Shield-' + manifest['version'] + '.zip'
+            assert manifest['permissions'] == ['storage'] and manifest['manifest_version'] == 3
         assert 'href="licenses/"' in footer
         assert graph[1]['downloadUrl'] == site + installer
         assert any(a.get('href') == installer for t, a in page.tags if t == 'a')

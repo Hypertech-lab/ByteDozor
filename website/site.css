@@ -43,6 +43,13 @@ article{background:linear-gradient(125deg,#0f213d,#0b192f);border:1px solid var(
 article svg{width:34px;stroke:var(--mint);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 h3{font-size:22px;letter-spacing:-.02em;margin:17px 0 9px}
 .split{display:grid;grid-template-columns:40% 60%}
+#extension h2{margin:12px 0}
+#extension details{margin-top:24px}
+#extension li{color:var(--muted);margin-bottom:10px}
+#extension ol{padding-left:22px}
+#extension code{color:var(--mint);overflow-wrap:anywhere}
+#extension>div{min-width:0}
+#extension .download{margin-top:20px}
 summary{cursor:pointer;font-size:18px;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:15px}
 summary::-webkit-details-marker{display:none}
 summary:after{content:"+";color:var(--mint);font-size:24px;line-height:1.1}
