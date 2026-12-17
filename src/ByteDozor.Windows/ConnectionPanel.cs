@@ -59,6 +59,9 @@ public partial class MainWindow
             if (debounce) await Task.Delay(1500, request.Token);
             var result = await PublicIp.GetAsync(request.Token);
             if (request.IsCancellationRequested) return;
+            if(previousIp!=null && !previousIp.Equals(result.Address) && !settings.PrivateScreen)
+                desk.Note("Сеть","Внешний IP изменился","Получен другой адрес выхода в интернет.");
+            previousIp=result.Address;
             publicIp = result;
             _=FindProvider(result,request.Token);
             ShowAddress("Внешний IP  ·  " + result.CountryName, result.Address.ToString(),

@@ -176,7 +176,7 @@ public partial class MainWindow
         if(!ready) return;
         var dialog=new OptionsWindow(settings,path,paths){Owner=this};
         if(dialog.ShowDialog()!=true) return;
-        try { Paths.Write(paths.Settings,dialog.Value); if(settings.PrivateScreen!=dialog.Value.PrivateScreen) live?.Close(); settings=dialog.Value; Palette.Use(settings.Theme); RefreshConnection(); revision++; await RefreshAsync(); }
+        try { Paths.Write(paths.Settings,dialog.Value); if(settings.PrivateScreen!=dialog.Value.PrivateScreen) live?.Close(); settings=dialog.Value; ApplyLook(); RefreshConnection(); revision++; await RefreshAsync(); }
         catch(Exception ex) { Error("Настройки",ex); }
     }
 }

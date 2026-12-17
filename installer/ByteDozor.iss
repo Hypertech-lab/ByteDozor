@@ -30,7 +30,11 @@ DisableReadyPage=no
 DisableReadyMemo=yes
 ShowLanguageDialog=no
 OutputDir=..\artifacts
+#ifdef RollbackFrom
+OutputBaseFilename=ByteDozor-Rollback-{#BuildVersion}
+#else
 OutputBaseFilename=ByteDozor-Setup-{#BuildVersion}
+#endif
 UninstallDisplayIcon={app}\ByteDozor.exe
 UninstallDisplayName=БайтДозор
 Compression=lzma2/fast
@@ -120,6 +124,12 @@ begin
     -1: Mode := imUpdate;
      1: Mode := imNewer;
   end;
+#ifdef RollbackFrom
+  if (Mode = imNewer) and (InstalledVersion = '{#RollbackFrom}') and not WizardSilent then
+  begin
+    Mode := imUpdate;
+  end;
+#endif
 end;
 
 function NewerMessage: String;
@@ -228,6 +238,12 @@ begin
           WizardForm.PageDescriptionLabel.Caption := 'Установлена версия ' + InstalledVersion + '.';
           WizardForm.ReadyLabel.Caption := 'Нажмите «Обновить». Удалять предыдущую версию не нужно.' + #13#10#13#10 + 'История трафика, лимиты и настройки сохранятся.';
           WizardForm.NextButton.Caption := '&Обновить';
+#ifdef RollbackFrom
+          WizardForm.Caption := 'Возврат на предыдущую версию';
+          WizardForm.PageNameLabel.Caption := 'Вернуть БайтДозор {#BuildVersion}?';
+          WizardForm.ReadyLabel.Caption := 'Закройте БайтДозор через трей. Мастер заменит файлы программы. История и настройки сохранятся.';
+          WizardForm.NextButton.Caption := '&Вернуть';
+#endif
         end;
       imRepair:
         begin
@@ -293,6 +309,18 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   DetectInstall;
+#ifdef RollbackFrom
+  if (Mode <> imUpdate) or (InstalledVersion <> '{#RollbackFrom}') or WizardSilent then
+  begin
+    Result := 'Возврат доступен только из версии {#RollbackFrom} в интерактивном режиме.';
+    Exit;
+  end;
+  if MsgBox('Вернуться с версии {#RollbackFrom} на {#BuildVersion}? Новые функции и правила масок будут недоступны. История сохранится.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) <> IDYES then
+  begin
+    Result := 'Возврат отменён.';
+    Exit;
+  end;
+#endif
   if Mode = imNewer then
     Result := NewerMessage
   else if FileExists(ExpandConstant('{app}\service.enabled')) then

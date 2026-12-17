@@ -11,7 +11,7 @@ using System.Windows.Media;
 using ByteDozor.Windows;
 using ByteDozor.Core;
 
-internal static class Program
+internal static partial class Program
 {
     [STAThread]
     private static int Main(string[] args)
@@ -21,6 +21,12 @@ internal static class Program
         Directory.CreateDirectory(root);
         try
         {
+            if(args.Contains("--gallery"))
+            {
+                new Application { ShutdownMode=ShutdownMode.OnExplicitShutdown };
+                Gallery(root);
+                return 0;
+            }
             var v4=IPAddress.Parse("192.168.1.5");
             var v6=IPAddress.Parse("2001:db9::1");
             var remote=IPAddress.Parse("2606:4700:4700::1111");
@@ -35,6 +41,8 @@ internal static class Program
             PlusTests.Run(root).GetAwaiter().GetResult();
             ShieldTests.Run(root,args.Contains("--shield-feed")).GetAwaiter().GetResult();
             paths.Store.Load();
+            ProTests.Run(root).GetAwaiter().GetResult();
+            ActivityTests.Run(paths,args).GetAwaiter().GetResult();
             Paths.Write(paths.Settings,new Preferences{Limit=100});
             if(Paths.Read<Preferences>(paths.Settings)?.Limit!=100) throw new Exception("preferences");
             Console.WriteLine("PASS: settings");
@@ -144,6 +152,11 @@ internal static class Program
                 if(db.Count<100000 || db.Lookup(IPAddress.Parse("77.88.8.8")).Zone!=TrafficZone.Russia ||
                    db.Lookup(IPAddress.Parse("2606:4700:4700::1111")).Zone!=TrafficZone.Foreign)
                     throw new Exception("Embedded IPv4/IPv6 database");
+                var de=db.ForeignRanges("DE").ToArray();
+                if(!de.Any(x=>x.Contains(':')) || !de.Any(x=>x.Contains('.')) || db.ForeignRanges("ZZ").Any())throw new Exception("country filter preview");
+                foreach(var group in de.Take(200))
+                    if(db.Lookup(IPAddress.Parse(group.Split('-')[0])).Country!="DE")throw new Exception("country outside mask");
+                Console.WriteLine("PASS: country rule planning for German IPv4 and IPv6 with unknown ranges excluded");
                 Console.WriteLine($"PASS: embedded countries, {db.Count} ranges");
                 var batches=AccessRules.Plan(Path.ChangeExtension(typeof(Program).Assembly.Location,".exe"));
                 if(batches.Length==0 || batches.Any(b=>b.Length>30000 || b.Contains('*')))
@@ -288,17 +301,33 @@ internal static class Program
                 MonthlyPoster.Save(png,chart);
                 if(new FileInfo(png).Length<1024 || chart.PixelWidth!=1920)throw new Exception("PNG report");
                 Console.WriteLine("PASS: 1920px monthly PNG report with map");
-                var center=new CenterWindow(demo,new Preferences(),paths,adapters,new NetworkLedger(paths),previewGuard,new GameSession(),0){Opacity=0,ShowInTaskbar=false,ShowActivated=false};
+                var center=new CenterWindow(demo,new Preferences(),paths,adapters,new NetworkLedger(paths),previewGuard,new GameSession(),0,null,"RU"){Opacity=0,ShowInTaskbar=false,ShowActivated=false};
                 center.Show();
-                foreach(int page in new[]{0,1,2,4,5})
+                static IEnumerable<ComboBox> Choices(DependencyObject root)
+                {
+                    if(root is ComboBox c){yield return c;yield break;}
+                    foreach(var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>())
+                        foreach(var control in Choices(child))yield return control;
+                }
+                foreach(int page in new[]{0,1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18})
                 {
                     center.Select(page);center.UpdateLayout();
                     if(args.Contains("--preview"))SavePreview(center,"center-"+page+".png");
+                    if(page is 5 or 9 or 10 or 12 or 17 && args.Contains("--dropdowns"))
+                        foreach(var field in Choices(center.Pages.Children[page]).Where(x=>x.Items.Count>1))CheckDropdown(field,field.SelectedIndex==1?0:1);
                     if(page==0 && args.Contains("--dropdowns"))CheckDropdown(center.Month,1);
                     if(page==2 && args.Contains("--dropdowns")){CheckDropdown(center.From,3);CheckDropdown(center.To,5);}
                     if(page==1 && args.Contains("--dropdowns"))CheckDropdown(center.Period,1);
                 }
                 if(center.Poster.Child is not Image || center.Family.Children.Count!=4 || center.Install.IsEnabled)throw new Exception("center controls");
+                Labels.English=true;Labels.Apply(center,true);
+                center.Select(12);center.UpdateLayout();
+                if(args.Contains("--preview"))SavePreview(center,"center-en.png");
+                if((string)((Button)center.Navigation.Children[12]).Content!="Firewall")throw new Exception("firewall language");
+                if((string)((Button)center.Navigation.Children[6]).Content!="Shield & checks")throw new Exception("center English navigation");
+                Labels.English=false;Labels.Apply(center,false);
+                if((string)((Button)center.Navigation.Children[6]).Content!="Щит и проверка")throw new Exception("center Russian navigation");
+                Console.WriteLine("PASS: center switches between English and Russian navigation");
                 center.Close();
                 Console.WriteLine("PASS: Center navigation, report and unsigned update refusal");
                 var quality=new WatchWindow([],localTime,new Preferences{ProbeMinutes=15},paths,adapters,null,3,previewGuard);
@@ -482,12 +511,12 @@ internal static class Program
         Console.WriteLine($"PASS: {tag} text and arrow hit targets, dropdown, selection and close");
     }
 
-    private static void SavePreview(Window window,string name)
+    private static void SavePreview(Window window,string name,int frameHeight=720)
     {
         var content=(FrameworkElement)window.Content;
         int width=(int)window.Width;
-        content.Measure(new Size(width,740));
-        int height=window.SizeToContent==SizeToContent.Height?(int)Math.Ceiling(content.DesiredSize.Height):720;
+        content.Measure(new Size(width,frameHeight+20));
+        int height=window.SizeToContent==SizeToContent.Height?(int)Math.Ceiling(content.DesiredSize.Height):frameHeight;
         content.Arrange(new Rect(0,0,width,height));
         content.UpdateLayout();
         var visual=new System.Windows.Media.DrawingVisual();

@@ -44,7 +44,7 @@ public partial class MainWindow : Window
     }
     private void AdaptSpacing()
     {
-        bool compact=Dashboard.ActualHeight<710;
+        bool compact=settings.Plus.Compact || Dashboard.ActualHeight<710;
         TopBar.Margin=Metrics.Margin=Summary.Margin=new Thickness(0,0,0,compact?6:16);
         Filters.Margin=new Thickness(0,0,0,compact?6:12);
         Footnote.Margin=new Thickness(0,compact?6:12,0,0);
@@ -73,9 +73,12 @@ public partial class MainWindow : Window
         Loaded-=OnLoad;
         try
         {
-            await Task.Run(paths.LoadHistory);
+            await Task.Run(()=>{
+                if(!paths.ServiceMode)paths.PreservePreviousVersion(Paths.InProgramFiles?Path.Combine(WindowsProxy.UserRoot,"shield.json"):null);
+                paths.LoadHistory();
+            });
             if(closing.IsCancellationRequested) return;
-            settings=Paths.Read<Preferences>(paths.Settings)??new();
+            settings=ReadPreferences();
             connections.Quality.Start(paths,settings.ProbeMinutes);
             InitFeatures();
             try
@@ -87,7 +90,7 @@ public partial class MainWindow : Window
                 ShieldButton.IsEnabled=true;
             }
             catch(Exception ex){paths.Log("Щит",ex);ShieldBrief.Text="Недоступен";}
-            Palette.Use(settings.Theme);
+            Palette.Use(ThemeIndex());
             trayIcon=LoadTrayIcon(Forms.SystemInformation.SmallIconSize.Width);
             tray.Icon=trayIcon;
             tray.Text="БайтДозор";
@@ -126,6 +129,7 @@ public partial class MainWindow : Window
     {
         if(!exiting && settings.CloseToTray && tray.Visible && ready) {e.Cancel=true; Hide();return;}
         if(DelayClosing(e))return;
+        companion?.Close();
         widget?.Close();
         try{ledger?.Save();}catch(Exception ex){paths.Log("Сети",ex);}
         live?.Close();
@@ -138,6 +142,7 @@ public partial class MainWindow : Window
         tray.Visible=false;
         tray.ContextMenuStrip?.Dispose();
         tray.Dispose();
+        miniIcon?.Dispose();
         trayIcon?.Dispose();
         try { engine?.Dispose(); } catch(Exception ex) {paths.Log("Завершение",ex);MessageBox.Show(ex.Message,"Ошибка завершения");}
     }
@@ -151,7 +156,7 @@ public partial class MainWindow : Window
                 File.WriteAllText(paths.Pause,"paused");
                 connections.Quality.Tick(false,DateTimeOffset.UtcNow);
             }
-            ToggleButton.Content=File.Exists(paths.Pause)?"Запустить":"Остановить";
+            ToggleButton.Content=Labels.T(File.Exists(paths.Pause)?"Запустить":"Остановить");
             StatusText.Text="Изменение режима…";
         }
         catch(Exception ex){Error("Смена режима",ex);}
@@ -174,12 +179,14 @@ public partial class MainWindow : Window
             StatusDot.Fill=collecting?Mint:Amber;
             UpdateLogo();
             StatusText.Text=(paths.ServiceMode?"Служба  ·  ":"")+(stale?(paths.ServiceMode?"Нет связи со службой":state?.Status??"Инициализация…"):state!.Status);
+            StatusText.Text=Labels.T(StatusText.Text);
             StatusText.ToolTip=StatusText.Text;
-            ToggleButton.Content=File.Exists(paths.Pause)?"Запустить":"Остановить";
+            ToggleButton.Content=Labels.T(File.Exists(paths.Pause)?"Запустить":"Остановить");
             GeoText.Text=state?.Geo??"Загрузка базы стран…";
             HintText.Text=state?.Problem??"Нажмите столбец графика, чтобы разобрать расход. Меню программы открывается по «…».";
             HintText.Foreground=state?.Problem==null?(Brush)FindResource("Secondary"):Amber;
-            CountText.Text=$"Событий {state?.Events??0:N0}   ·   Ошибок {state?.Errors??0:N0}   ·   Потеряно {state?.Lost??0:N0}";
+            if(Labels.English && state?.Problem==null)HintText.Text="Select a bar to review usage. Use … for app actions.";
+            CountText.Text=Labels.English?$"Events {state?.Events??0:N0}   ·   Errors {state?.Errors??0:N0}   ·   Lost {state?.Lost??0:N0}":$"Событий {state?.Events??0:N0}   ·   Ошибок {state?.Errors??0:N0}   ·   Потеряно {state?.Lost??0:N0}";
             live?.Sample(collecting ? state : null);
             connections.Read(collecting ? state : null);
             connections.Quality.Tick(collecting && !File.Exists(paths.Pause),DateTimeOffset.UtcNow);
@@ -189,6 +196,7 @@ public partial class MainWindow : Window
                 var daily=shield.Stats.Totals(DateOnly.FromDateTime(DateTime.Today)).Today;
                 ShieldBrief.Text=shield.Paused?"Пауза":shield.Active?$"Включён  ·  {daily.Total:N0} за день":shield.Warning!=""?"Проверить":"Выключен";
                 ShieldButton.ToolTip=shield.Warning!=""?shield.Warning:"Встроенный фильтр браузеров";
+                if(Labels.English)ShieldBrief.Text=shield.Active?$"On  ·  {daily.Total:N0} today":Labels.T(ShieldBrief.Text);
                 ShieldBrief.Foreground=shield.Active?Mint:(Brush)FindResource("Secondary");
             }
             PulseFeatures(collecting?state:null);
@@ -250,6 +258,7 @@ public partial class MainWindow : Window
         settings.Alerts[id]=code;
         Paths.Write(paths.Settings,settings);
         var name=id=="*"?"Зарубежный трафик":Path.GetFileName(id);
+        desk.Note("Лимиты",settings.PrivateScreen?"Лимит трафика":name,$"{budget.Threshold}% · {Format(budget.Used)} из {Format(budget.Limit)}");
         if(game.Quiet)return;
         tray.ShowBalloonTip(7000,$"{name} · {budget.Threshold}% лимита",$"Израсходовано {Format(budget.Used)} из {Format(budget.Limit)}",Forms.ToolTipIcon.Warning);
     }

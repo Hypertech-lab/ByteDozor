@@ -16,7 +16,7 @@ public sealed record AppUsage(string App, long Russia, long Foreign, long Local,
     public long Total => Sent + Received;
 }
 
-public sealed class TrafficStore
+public sealed partial class TrafficStore
 {
     private readonly record struct Key(DateOnly Day, int Hour, string App, string Exe, string Country, TrafficZone Zone);
     private readonly record struct Counter(long Sent, long Received);
@@ -36,6 +36,13 @@ public sealed class TrafficStore
         db.Open();
         return db;
     }
+    public string QuickCheck()
+    {
+        using var db=Open();
+        using var cmd=db.CreateCommand();
+        cmd.CommandText="PRAGMA quick_check(1)";
+        return cmd.ExecuteScalar()?.ToString()??"Нет ответа";
+    }
     public void Load(string? legacyPath = null)
     {
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
@@ -43,6 +50,7 @@ public sealed class TrafficStore
         using var cmd = db.CreateCommand();
         cmd.CommandText = """
             PRAGMA journal_mode=WAL;
+            CREATE TABLE IF NOT EXISTS activity_minutes(day INTEGER,minute INTEGER,app TEXT,exe TEXT,sent INTEGER,received INTEGER,PRIMARY KEY(day,minute,app,exe)) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS traffic(
                 day INTEGER, hour INTEGER, app TEXT, exe TEXT, country TEXT, zone INTEGER,
                 sent INTEGER NOT NULL, received INTEGER NOT NULL,
@@ -66,12 +74,14 @@ public sealed class TrafficStore
         tx.Commit();
     }
 
-    public void Add(DateOnly day, string app, GeoResult geo, bool outgoing, long bytes, int hour = -1, string exe = "")
+    public void Add(DateOnly day, string app, GeoResult geo, bool outgoing, long bytes, int hour = -1, string exe = "", int minute = -1)
     {
         if (bytes <= 0) return;
         var key = new Key(day, hour, app, exe, geo.Country, geo.Zone);
         lock (gate)
         {
+            if(minute is >=0 and <60 && hour is >=0 and <24 && geo.Zone!=TrafficZone.Local)
+                Accumulate(day,hour*60+minute,app,exe,outgoing,bytes);
             var prev = pending.GetValueOrDefault(key);
             pending[key] = outgoing ? prev with { Sent = checked(prev.Sent + bytes) }
                                     : prev with { Received = checked(prev.Received + bytes) };
@@ -104,9 +114,11 @@ public sealed class TrafficStore
         lock (saveGate)
         {
             Dictionary<Key,Counter> batch;
+            Dictionary<MinuteKey,Counter> minuteBatch;
             lock (gate)
             {
                 if (pending.Count == 0) return;
+                minuteBatch=minutes;minutes=[];
                 batch = pending;
                 pending = new();
             }
@@ -114,12 +126,14 @@ public sealed class TrafficStore
             {
                 using var db = Open();
                 using var tx = db.BeginTransaction();
+                WriteMinutes(db,tx,minuteBatch);
                 Write(db, tx, batch.Select(p => new TrafficRow(p.Key.Day,p.Key.App,p.Key.Country,p.Key.Zone,
                     p.Value.Sent,p.Value.Received,p.Key.Hour,p.Key.Exe)));
                 tx.Commit();
             }
             catch
             {
+                lock(gate)foreach(var (key,entry) in minuteBatch)MergeMinute(key,entry);
                 lock (gate)
                     foreach (var (k,v) in batch)
                     {

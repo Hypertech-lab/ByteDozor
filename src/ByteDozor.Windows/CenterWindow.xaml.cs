@@ -32,16 +32,18 @@ internal partial class CenterWindow : Window
     internal Func<RunningApp?> Suggestion=()=>null;
     internal Func<Task> EndGame=()=>Task.CompletedTask;
     internal Action Changed=()=>{};
-    internal CenterWindow(TrafficRow[] data,Preferences preferences,Paths files,ConnectionHistory history,NetworkLedger networks,Shield? guard,GameSession session,int initial)
+    internal CenterWindow(TrafficRow[] data,Preferences preferences,Paths files,ConnectionHistory history,NetworkLedger networks,Shield? guard,GameSession session,int initial,DeskData? activity=null,string home="")
     {
         rows=data;prefs=preferences;paths=files;monitor=history.Quality;ledger=networks;shield=guard;game=session;
+        desk=activity??new();
         InitializeComponent();
         TitleBar.Attach(this);
         MaxHeight=SystemParameters.WorkArea.Height;MaxWidth=SystemParameters.WorkArea.Width;
-        foreach(var name in new[]{"Умный дозор","Мои сети","Защита","Ресурсы","Игровой режим","Виджет и система"})
+        foreach(var name in new[]{"Умный дозор","Мои сети","Защита","Ресурсы","Игровой режим","Виджет и система","Щит и проверка","Скорость","Домашняя сеть","Уведомления","Экономия","3D-глобус","Сетевой экран","Анализ трафика","Диагностика сети","Приватность","Телефон","Обслуживание","Фильтры Щита"})
         {
             var i=Navigation.Children.Count;
-            var item=new Button{Content=name,Margin=new Thickness(0,0,0,8),Padding=new Thickness(12,11,12,11),HorizontalContentAlignment=HorizontalAlignment.Left};
+            var icon="\uE80F\uE968\uEA18\uE9D9\uE7FC\uE713\uE72E\uEC4A\uE701\uEA8F\uEC0A\uE774\uE83D\uE9D2\uE9CE\uE72E\uE8EA\uE90F\uE71C"[i];
+            var item=new Button{Content=name,Tag=icon.ToString(),ContentTemplate=(DataTemplate)FindResource("MenuLabel"),Margin=new Thickness(0,0,0,4),Padding=new Thickness(9,8,9,8),HorizontalContentAlignment=HorizontalAlignment.Left};
             item.Click+=(_,_)=>Select(i);
             Navigation.Children.Add(item);
         }
@@ -70,6 +72,7 @@ internal partial class CenterWindow : Window
         Install.IsChecked=Options.AutoInstall && Install.IsEnabled;
         Signing.Text=Install.IsEnabled?"Загрузка с GitHub. Автоустановка только при совпадении проверенной подписи издателя.":"Автоустановка недоступна. Нужна подписанная сборка, установленная в Program Files.";
         custom=Options.Game;background=Options.Background;
+        BuildTools(home);
         ready=true;
         Select(initial);
         Loaded+=(_,_)=>{Refresh();timer.Start();};
@@ -88,6 +91,9 @@ internal partial class CenterWindow : Window
             Pages.Children[i].Visibility=tab==i?Visibility.Visible:Visibility.Collapsed;
             ((Button)Navigation.Children[i]).Style=tab==i?(Style)FindResource("ActionButton"):(Style)FindResource(typeof(Button));
         }
+        if(IsLoaded)((Button)Navigation.Children[index]).BringIntoView();
+        if(index>=0 && index<Pages.Children.Count && SystemParameters.ClientAreaAnimation)
+            Pages.Children[index].BeginAnimation(OpacityProperty,new System.Windows.Media.Animation.DoubleAnimation(.4,1,TimeSpan.FromMilliseconds(180)){FillBehavior=System.Windows.Media.Animation.FillBehavior.Stop});
         if(tab!=3){sampler?.Dispose();sampler=null;}
         if(tab==0)DrawMonth();
         if(tab==2 && shield!=null && !shield.Stats.Journal)Events.Visibility=Visibility.Collapsed;
@@ -95,6 +101,13 @@ internal partial class CenterWindow : Window
     }
     private void Refresh()
     {
+        if(Navigation.Children.Count>12)
+        {
+            var firewall=(Button)Navigation.Children[12];
+            var count=prefs.PrivateScreen || !Options.AskApps?0:Requests.Count;
+            firewall.Content=Labels.T("Сетевой экран")+(count==0?"":"  ·  "+count);
+        }
+        RefreshTools();
         if(tab==1)
         {
             Isp.Text=prefs.PrivateScreen?"Сведения о сети скрыты":"Провайдер · "+ProviderName();
@@ -133,11 +146,11 @@ internal partial class CenterWindow : Window
         if(tab==4)
         {
             var found=Suggestion();
-            GameTitle.Text=game.Active!=null?"Идёт игра · "+game.Active.Name:found!=null?"Обнаружена игра · "+found.Name:"Ожидаем запуска игры";
-            Play.Content=game.Active!=null?"Завершить режим":"Включить режим";
+            GameTitle.Text=game.Active!=null?(Labels.English?"Playing · ":"Идёт игра · ")+game.Active.Name:found!=null?(Labels.English?"Detected · ":"Обнаружена игра · ")+found.Name:Labels.T("Ожидаем запуска игры");
+            Play.Content=Labels.T(game.Active!=null?"Завершить режим":"Включить режим");
             Play.IsEnabled=!game.Busy && (game.Active!=null || found!=null);
-            Custom.Text=custom==""?"Автоматическое распознавание":custom;
-            BackgroundFile.Text=background==""?"Фоновые программы без ограничений":background;
+            Custom.Text=custom==""?Labels.T("Автоматическое распознавание"):custom;
+            BackgroundFile.Text=background==""?Labels.T("Фоновые программы без ограничений"):background;
             if(game.Error!="")Status.Text=game.Error;
         }
     }
@@ -194,12 +207,12 @@ internal partial class CenterWindow : Window
     }
     private void RangeChanged(object sender,SelectionChangedEventArgs e){if(ready)DrawQuality();}
     private bool Confirm(string text)=>MessageBox.Show(this,text,"БайтДозор",MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes;
-    private void Save(){Paths.Write(paths.Settings,prefs);Changed();Status.Text="Настройки сохранены.";}
+    private void Save(){Paths.Write(paths.Settings,prefs);Changed();Status.Text=Labels.T("Настройки сохранены.");}
     private async Task Work(Func<Task> job)
     {
         if(busy)return;
-        busy=true;Pages.IsEnabled=false;Status.Text="Подождите…";
-        try{await job();if(Status.Text=="Подождите…")Status.Text="Готово.";}
+        busy=true;Pages.IsEnabled=false;Status.Text=Labels.T("Подождите…");
+        try{await job();if(Status.Text==Labels.T("Подождите…"))Status.Text=Labels.T("Готово.");}
         catch(Exception ex){Status.Text=ex.GetBaseException().Message;}
         finally{busy=false;Pages.IsEnabled=true;Refresh();}
     }
@@ -268,8 +281,11 @@ internal partial class CenterWindow : Window
     {
         if(tab==4)
         {
-            Options.Game=custom;Options.Background=background;Options.Overlay=Overlay.IsChecked==true;
-            Options.Quiet=Quiet.IsChecked==true;Options.Offers=Offers.IsChecked==true;Options.Priority=Priority.IsChecked==true;
+            var oldGame=(Options.Game,Options.Background,Options.Overlay,Options.Quiet,Options.Offers,Options.Priority);
+            Options.Game=custom;Options.Background=background;Options.Overlay=Overlay.IsChecked==true || streamGame.IsChecked==true;
+            Options.Quiet=Quiet.IsChecked==true || streamGame.IsChecked==true;Options.Offers=Offers.IsChecked==true;Options.Priority=Priority.IsChecked==true;
+            try{SaveProfile();}
+            catch{(Options.Game,Options.Background,Options.Overlay,Options.Quiet,Options.Offers,Options.Priority)=oldGame;throw;}
         }
         else
         {

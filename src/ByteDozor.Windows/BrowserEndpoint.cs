@@ -6,22 +6,23 @@ namespace ByteDozor.Windows;
 
 // Only handles the PAC file and blocked requests. Never connects to a destination,
 // never negotiates TLS, never persists request lines, paths, cookies or headers.
-internal sealed class BrowserEndpoint : IDisposable
+internal sealed partial class BrowserEndpoint : IDisposable
 {
     private readonly TcpListener listener=new(IPAddress.Loopback,0);
     private readonly CancellationTokenSource stop=new();
     private readonly SemaphoreSlim slots=new(48,48);
-    private readonly Action<string> hit;
+    private readonly Action<string,string> hit;
     private readonly HashSet<string> blocked;
     private readonly byte[] pac;
     internal string Url {get;}
     internal int Port {get;}
     internal volatile bool Delivered;
     internal bool Running=>!stop.IsCancellationRequested;
-    internal BrowserEndpoint(IEnumerable<string> names,Action<string> onHit)
+    internal BrowserEndpoint(IEnumerable<string> names,Action<string,string> onHit)
     {
-        blocked=new(names.Select(ShieldRules.Normalize),StringComparer.Ordinal);
+        blocked=new(names.Select(DomainPolicy.Normalize),StringComparer.Ordinal);
         hit=onHit;
+        blocked.Add(CheckName);
         listener.ExclusiveAddressUse=true;
         listener.Start(128);
         try
@@ -31,6 +32,7 @@ internal sealed class BrowserEndpoint : IDisposable
             var list=string.Join(",",blocked.Order(StringComparer.Ordinal).Select(n=>"\"$"+n+"\":1"));
             var script="var bd={"+list+"};\nfunction FindProxyForURL(url,host){\n"+
                 "host=host.toLowerCase().replace(/\\.$/,'');\n"+
+                "if(bd['$!'+host]===1)return 'DIRECT';var suffix=host,dot;while((dot=suffix.indexOf('.'))>=0){suffix=suffix.substring(dot+1);if(bd['$*.'+suffix]===1)return 'PROXY 127.0.0.1:"+Port+"';}"+
                 "if(bd['$'+host]===1)return 'PROXY 127.0.0.1:"+Port+"';\nreturn 'DIRECT';\n}\n";
             if(script.Length>=1000000)throw new InvalidDataException("Слишком большой список для фильтра браузера.");
             pac=Encoding.ASCII.GetBytes(script);
@@ -73,9 +75,10 @@ internal sealed class BrowserEndpoint : IDisposable
             if(end is <=0 or >8192)return;
             var request=Encoding.ASCII.GetString(buffer,0,end).Split(' ');
             if(request.Length!=3 || request[2] is not ("HTTP/1.0" or "HTTP/1.1"))return;
+            if(await HandleProbe(request,buffer,count,stream,timeout.Token))return;
             bool config=request[0]=="GET" && request[1]==new Uri(Url).AbsolutePath;
-            if(!config && Target(request[0],request[1]) is {} domain && blocked.Contains(domain))
-                hit(domain);
+            if(!config && Target(request[0],request[1]) is {} domain && DomainPolicy.Blocks(blocked,domain))
+                hit(domain,DomainPolicy.Browser(Encoding.ASCII.GetString(buffer,0,count)));
             var header=config
                 ? "HTTP/1.1 200 OK\r\nContent-Type: application/x-ns-proxy-autoconfig; charset=utf-8\r\nContent-Length: "+pac.Length
                 : "HTTP/1.1 403 Forbidden\r\nContent-Length: 0";

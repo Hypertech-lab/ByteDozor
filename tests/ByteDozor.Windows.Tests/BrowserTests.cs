@@ -160,7 +160,7 @@ internal static class BrowserTests
             var first=system.Settings.Url;
             var response=await http.GetAsync(first);
             Check(response.IsSuccessStatusCode && response.Content.Headers.ContentType?.MediaType=="application/x-ns-proxy-autoconfig","HTTP PAC local listener");
-            await guard.Change(guard.Rules with{Deny=["ads.example"],Allow=["doubleclick.net"]},true);
+            await guard.Change(guard.Rules with{Deny=["ads.example"],Allow=["doubleclick.net","allowed.mask.example"],Patterns=["*.mask.example"]},true);
             guard.Stats.Journal=true;
             var address=system.Settings.Url;
             var pac=await http.GetStringAsync(address);
@@ -184,6 +184,17 @@ internal static class BrowserTests
             }
             Check((await Request("CONNECT ADS.EXAMPLE:443")).Contains("403") && (await Request("GET http://ads.example/hidden")).Contains("403"),"HTTPS CONNECT and HTTP refused locally");
             Check((await Request("CONNECT permitted.example:443")).Contains("403") && guard.Stats.Events.Length==2 && guard.Stats.Events.All(x=>x.Domain=="ads.example"),"no forwarding or recording arbitrary host");
+            var landing=await http.GetStringAsync(guard.ProbeUrl!);
+            var name=System.Text.RegularExpressions.Regex.Match(landing,@"probe-[a-f0-9]+\.invalid").Value;
+            var ticket=System.Text.RegularExpressions.Regex.Match(landing,@"/status/([0-9a-f]{32})").Groups[1].Value;
+            Check(ticket.Length==32 && name.Length>10 && pac.Contains(name) && (await Request("GET http://"+name+new Uri(guard.ProbeUrl!).AbsolutePath+"/"+ticket)).Contains("403") && guard.ProbeStatus.Contains("перехвачен"),"browser test verifies a synthetic blocked request via loopback");
+            using(var another=new HttpRequestMessage(HttpMethod.Get,guard.ProbeUrl))
+            {
+                another.Headers.UserAgent.ParseAdd("Firefox/100");
+                using var firefoxResponse=await http.SendAsync(another);
+                Check(guard.ProbeStatus.Contains("Firefox") && guard.ProbeStatus.Contains("перехвачен") && guard.ProbeStatus.Contains("ожидаем"),"browser test sessions isolated by challenge");
+            }
+            Check((await guard.Diagnose(false,default)).Contains("доступны"),"diagnose fake proxy and live local script");
             if(args.Contains("--pac-smoke"))
             {
                 var js=new ProcessStartInfo("node"){CreateNoWindow=true,UseShellExecute=false};
@@ -199,6 +210,9 @@ internal static class BrowserTests
                       assert.equal(choose("permitted.example"),"DIRECT");
                       assert.equal(choose("doubleclick.net"),"DIRECT");
                       assert.equal(choose("sub.ads.example"),"DIRECT");
+                      assert.equal(choose("x.mask.example"),"PROXY "+config.host);
+                      assert.equal(choose("mask.example"),"DIRECT");
+                      assert.equal(choose("allowed.mask.example"),"DIRECT");
                       for(const name of ["ads.example","ADS.EXAMPLE."]){
                          const route=choose(name);
                          assert.equal(route,"PROXY "+config.host);
@@ -227,6 +241,28 @@ internal static class BrowserTests
             Check(guard.Active && !guard.Paused && system.Settings.Url!=address,"resume creates new PAC");
             await guard.Refresh(default,_=>Task.FromResult(ShieldRules.Embedded()+"\n127.0.0.1 new.example\n"));
             Check((await http.GetStringAsync(system.Settings.Url)).Contains("\"$new.example\""),"live browser rules update");
+            var stamp=DateTimeOffset.UtcNow;
+            await guard.AllowBriefly("ads.example",stamp);
+            Check(guard.Explain("ads.example").StartsWith("Временно") && !(await http.GetStringAsync(system.Settings.Url)).Contains("\"$ads.example\""),"ten minute allow takes effect in PAC");
+            await guard.Expire(stamp.AddMinutes(9));
+            Check(guard.Explain("ads.example").StartsWith("Временно"),"exception active before deadline");
+            await guard.Expire(stamp.AddMinutes(10));
+            Check((await http.GetStringAsync(system.Settings.Url)).Contains("\"$ads.example\""),"automatic exception expiry");
+            var subscription=Enumerable.Range(0,175).Select(i=>"miner"+i+".example").ToArray();
+            await guard.Subscribe(2,default,(_,_)=>Task.FromResult(subscription));
+            var lastGood=system.Settings;
+            try{await guard.Subscribe(2,default,(_,_)=>Task.FromResult(subscription.Take(35).ToArray()));throw new Exception("rejected list expected");}catch(InvalidDataException){}
+            Check(system.Settings==lastGood && guard.Explain("miner174.example").StartsWith("Заблокирован"),"subscription update rejected without changing live filter");
+            system.Fail=true;
+            try{await guard.Subscribe(0,default);throw new Exception("write failure expected");}catch(IOException){}
+            Check(system.Settings==lastGood && guard.Rules.ExtraFeeds==2 && guard.Explain("miner174.example").StartsWith("Заблокирован"),"rollback subscriptions after proxy write failure");
+            await guard.Subscribe(0,default);
+            await guard.CustomLists(["https://example.com/list"],["*.mask.example"],true,true,false,default,(_,_)=>Task.FromResult(new[]{"custom.example"}));
+            Check(guard.Troubleshoot("https://test.mask.example/").Contains("маска") && guard.Explain("custom.example").Contains("Заблокирован"),"domain masks and custom list troubleshooting");
+            await guard.AllowBriefly("test.mask.example",stamp);
+            Check(guard.Explain("test.mask.example").Contains("Временно") && guard.Explain("other.mask.example").Contains("Заблокирован"),"temporary exception is narrower than mask");
+            await guard.Expire(stamp.AddMinutes(10));
+            Check(guard.Explain("test.mask.example").Contains("Заблокирован"),"mask reapplied after exception expires");
             var previous=system.Settings;
             system.Fail=true;
             try{await guard.Change(guard.Rules with{Deny=["changed.example"]},true);throw new Exception("failure expected");}catch(IOException){}

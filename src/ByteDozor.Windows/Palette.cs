@@ -26,6 +26,7 @@ internal static class Palette
         ["CardEnd"]=["0B2342","061317","E7F3FF"],
         ["Danger"]=["FF988A","FF8878","A22416"]
     };
+    internal static int Accent;
     private static Color Parse(string hex)=>(Color)ColorConverter.ConvertFromString("#"+hex);
     public static void Use(int index)
     {
@@ -39,9 +40,15 @@ internal static class Palette
     }
     public static void Apply(FrameworkElement root)
     {
+        var accent=Accent switch{1=>"67C6FF",2=>"C7A3FF",3=>"FFC875",4=>"FF98B9",_=>"0FF4B1"};
+        var gradient=new LinearGradientBrush(Parse(accent),Parse(Accent==0?"0ED2CE":accent),45);
+        gradient.Freeze();root.Resources["Action"]=gradient;
         foreach(var (name,set) in colors)
         {
             var color=Parse(set[Active]);
+            if(name=="Mint" && Accent!=0)color=Parse((Accent,Active==2) switch{
+                (1,true)=>"005F9D",(1,false)=>"67C6FF",(2,true)=>"6240A5",(2,false)=>"C7A3FF",
+                (3,true)=>"8A4700",(3,false)=>"FFC875",(4,true)=>"982C50",_=>"FF98B9"});
             var brush=new SolidColorBrush(color);
             brush.Freeze();
             root.Resources[name]=brush;

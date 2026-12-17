@@ -1,5 +1,12 @@
 # Сторонние компоненты
 
+- [QRCoder 1.9.0](https://github.com/codebude/QRCoder) используется для создания QR-кода на компьютере. © Raffael Herrmann и Shane Krueger. Лицензия MIT включена в каталог licenses.
+- По запросу пользователя проверка связи направляет запросы к Windows DNS, Cloudflare DNS, Google Public DNS, Microsoft, GitHub и Яндексу. Пользовательские домены из истории трафика в эти запросы не включаются.
+
+- [IEEE Registration Authority, OUI / MA-L](https://standards-oui.ieee.org/oui/oui.csv). Локальная таблица производителей подготовлена 17 декабря 2026 года. В ней оставлены префикс и имя организации, адреса исключены. Название организации относится к владельцу префикса и может отличаться от марки устройства.
+- Дополнительные списки загружаются отдельно по выбору пользователя. Источники — [Peter Lowe](https://pgl.yoyo.org/adservers/), [NoCoin](https://github.com/hoshsadiq/adblock-nocoin-list) и [URLhaus от abuse.ch](https://urlhaus.abuse.ch/) через [malware-filter](https://malware-filter.gitlab.io/malware-filter/). В установщике этих списков нет.
+- Для замера скорости пользователь может обратиться к [Cloudflare Speed Test](https://speed.cloudflare.com/). Программа использует свой алгоритм замера.
+
 - [AdAway default blocklist](https://github.com/AdAway/adaway.github.io/blob/master/hosts.txt), авторы Kicelo, Dominik Schuermann и [участники AdAway](https://github.com/AdAway/adaway.github.io/commits/master), лицензия [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Исходный список встроен с указанием авторства. «Щит» исключает localhost, дубликаты, пользовательские исключения и занятые имена, добавляет собственные правила и применяет нулевые адреса для IPv4 и IPv6. Разделение на рекламу и трекеры выполняет БайтДозор.
 
 - [.NET и WPF](https://github.com/dotnet/wpf), [Microsoft.Data.Sqlite](https://github.com/dotnet/efcore), [TraceEvent](https://github.com/microsoft/perfview) и компоненты Microsoft распространяются на условиях соответствующих лицензий. В комплект входят тексты лицензий и уведомления из пакетов времени выполнения. Copyright Microsoft Corporation and .NET Foundation contributors.

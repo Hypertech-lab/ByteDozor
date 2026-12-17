@@ -50,7 +50,7 @@ internal sealed partial class Shield
             if(Paths.Read<Switch>(BrowserFile)?.Enabled!=true)return;
             if(Until>DateTimeOffset.UtcNow)return;
             if(Until!=null){File.Delete(PauseFile);Until=null;}
-            var names=Rules.Effective(feed);
+            var names=Combined(Rules,feed);
             browser.Apply(names);
             Observe(new("",names));
         }
@@ -73,7 +73,7 @@ internal sealed partial class Shield
         if(browser==null)throw new InvalidOperationException();
         if(rules!=null && rules.Allow.Intersect(rules.Deny).Any())throw new InvalidDataException("Один домен указан в обоих списках.");
         if(enabled && rules==null)throw new InvalidDataException("Нет настроек Щита.");
-        var names=enabled?rules!.Effective(feed):new HashSet<string>();
+        var names=enabled?Combined(rules!,feed):new HashSet<string>();
         Directory.CreateDirectory(root);
         var saved=Paths.Read<Switch>(BrowserFile)??new Switch(false);
         if(rules!=null)Paths.Write(Config,rules);

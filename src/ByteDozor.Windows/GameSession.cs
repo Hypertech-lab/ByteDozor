@@ -4,7 +4,7 @@ using System.Text;
 
 namespace ByteDozor.Windows;
 
-internal sealed class PlusSettings
+internal sealed partial class PlusSettings
 {
     public bool Widget {get;set;}
     public double Opacity {get;set;}=.9;
@@ -41,7 +41,7 @@ internal sealed record RunningApp(int Id,string Path)
         catch(Exception){return false;}
     }
     internal bool Game(string custom)=>Path.Equals(custom,StringComparison.OrdinalIgnoreCase) ||
-        Name.ToLowerInvariant() is "cs2" or "dota2" or "eldenring" or "wow" or "gta5" or "gta5_enhanced" or "pathofexile" or "pathofexile_x64" or "pathofexilesteam" or "pathofexile_x64steam" or "pathofexile2" or "pathofexile2steam" or "pathofexile2_x64" or "fortniteclient-win64-shipping" or "r5apex" or "valorant-win64-shipping" or "cyberpunk2077" or "league of legends" or "worldoftanks" or "tanks" or "overwatch" or "tslgame";
+        Name.ToLowerInvariant() is "cs2" or "dota2" or "eldenring" or "wow" or "gta5" or "gta5_enhanced" or "pathofexile" or "pathofexile_x64" or "pathofexilesteam" or "pathofexile_x64steam" or "pathofexile2" or "pathofexile2steam" or "pathofexile2_x64" or "fortniteclient-win64-shipping" or "r5apex" or "valorant-win64-shipping" or "cyberpunk2077" or "league of legends" or "worldoftanks" or "tanks" or "overwatch" or "tslgame" or "rdr2" or "starfield" or "warframe.x64" or "destiny2" or "escapefromtarkov" or "rustclient" or "helldivers2" or "witcher3" or "bg3" or "bg3_dx11" or "diablo iv" or "forzahorizon5" or "skyrimse" or "aces" or "rocketleague" or "bf2042" or "cod" or "genshinimpact" or "minecraft.windows" or "factorio" or "valheim" or "terraria" or "b1-win64-shipping" or "eu4" or "wotblitz" or "warhammer3" or "hades2" or "eso64";
 }
 
 internal sealed class FamilyAccess

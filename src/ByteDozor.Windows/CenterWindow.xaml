@@ -6,6 +6,12 @@
  <Window.Resources>
   <ResourceDictionary>
    <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ByteDozor;component/Theme.xaml"/></ResourceDictionary.MergedDictionaries>
+   <DataTemplate x:Key="MenuLabel">
+    <DockPanel Width="176">
+     <TextBlock Text="{Binding Tag,RelativeSource={RelativeSource AncestorType=Button}}" Width="25" FontFamily="Segoe MDL2 Assets" FontSize="15" VerticalAlignment="Center"/>
+     <TextBlock Text="{Binding}" FontSize="13" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+    </DockPanel>
+   </DataTemplate>
    <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
    <Style x:Key="Card" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="CornerRadius" Value="12"/>
@@ -27,7 +33,7 @@
    <TextBlock Foreground="{DynamicResource Mint}" HorizontalAlignment="Right" x:Name="Stamp"/>
   </DockPanel>
   <TextBlock DockPanel.Dock="Bottom" x:Name="Status" Margin="0,8,0,0" Foreground="{DynamicResource Amber}" MinHeight="21"/>
-  <StackPanel x:Name="Navigation" DockPanel.Dock="Left" Width="173" Margin="0,0,18,0"/>
+  <ScrollViewer DockPanel.Dock="Left" Width="221" VerticalScrollBarVisibility="Auto" Margin="0,0,8,0"><StackPanel x:Name="Navigation" Margin="0,0,6,0"/></ScrollViewer>
   <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
    <Grid x:Name="Pages" Margin="0,0,8,0">
     <StackPanel>
@@ -93,7 +99,7 @@
       <TextBlock Style="{StaticResource Hint}" Text="Категории охватывают известные домены в браузерах с системным прокси. Для выбранной программы ограничиваются новые интернет-подключения, пока работает БайтДозор. Одинаковые часы — круглосуточно. Для смены режима оставьте программу в трее."/>
      </StackPanel></Border>
      <Border Style="{StaticResource Card}"><StackPanel>
-      <DockPanel><Button DockPanel.Dock="Right" Content="Разрешить выбранный" Click="Allow_Click"/><CheckBox x:Name="Journal" Content="Журнал блокировок на этот сеанс" Click="Journal_Click"/></DockPanel>
+      <DockPanel><Button DockPanel.Dock="Right" Margin="8,0" Content="На 10 минут" Click="Short_Click"/><Button DockPanel.Dock="Right" Content="Разрешить выбранный" Click="Allow_Click"/><CheckBox x:Name="Journal" Content="Журнал блокировок на этот сеанс" Click="Journal_Click"/></DockPanel>
       <TextBlock Style="{StaticResource Hint}" Text="Последние 60 ответов. При отключении список очищается."/>
       <DataGrid x:Name="Events" Height="150"><DataGrid.Columns><DataGridTextColumn Header="Время" Binding="{Binding At,StringFormat=HH:mm:ss}" Width="110"/><DataGridTextColumn Header="Домен" Binding="{Binding Domain}" Width="*"/><DataGridTextColumn Header="Тип" Binding="{Binding Type}" Width="125"/></DataGrid.Columns></DataGrid>
      </StackPanel></Border>

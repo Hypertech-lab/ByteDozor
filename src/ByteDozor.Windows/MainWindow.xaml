@@ -89,14 +89,24 @@
       <Button Content="Настройки" Click="Settings_Click"/>
       <Button Content="В трей" Click="Tray_Click"/>
      </StackPanel>
-     <Viewbox Width="58" Height="58" Margin="0,0,12,0" IsHitTestVisible="False">
-      <Grid Width="100" Height="100" ClipToBounds="True">
+     <Viewbox Width="58" Height="58" Margin="0,0,12,0" Cursor="Hand" ToolTip="Персональные рекомендации" MouseLeftButtonUp="Owl_Click">
+      <Grid x:Name="OwlFace" Width="100" Height="100" ClipToBounds="True" RenderTransformOrigin="0.5,0.55">
+       <Canvas IsHitTestVisible="False">
+        <Path x:Name="Spread" Visibility="Collapsed" Fill="{DynamicResource Mint}" Data="M30,55 Q12,44 0,28 Q0,62 25,73 L40,70 Z M70,55 Q88,44 100,28 Q100,62 75,73 L60,70 Z"/>
+       </Canvas>
        <Image x:Name="Owl" Source="/ByteDozor;component/Assets/Owl.png" RenderOptions.BitmapScalingMode="HighQuality"/>
        <Canvas x:Name="Eyes" Visibility="Collapsed" Opacity="0.86">
         <Path x:Name="EyeL" Data="M20,36 Q29,38 42,45 C38,58 17,55 20,36 Z"/>
         <Path x:Name="EyeR" Data="M80,36 Q71,38 58,45 C62,58 83,55 80,36 Z"/>
-        <Ellipse Canvas.Left="28" Canvas.Top="39" Width="10" Height="9" Fill="#06122B"/><Ellipse Canvas.Left="34" Canvas.Top="40" Width="3" Height="3" Fill="White"/>
+        <Canvas x:Name="Pupils"><Ellipse Canvas.Left="28" Canvas.Top="39" Width="10" Height="9" Fill="#06122B"/><Ellipse Canvas.Left="34" Canvas.Top="40" Width="3" Height="3" Fill="White"/>
         <Ellipse Canvas.Left="62" Canvas.Top="39" Width="10" Height="9" Fill="#06122B"/><Ellipse Canvas.Left="63" Canvas.Top="40" Width="3" Height="3" Fill="White"/>
+       </Canvas>
+       </Canvas>
+       <Canvas IsHitTestVisible="False">
+        <Path x:Name="Frown" Visibility="Collapsed" Stroke="#FF754E" StrokeThickness="6" StrokeStartLineCap="Round" StrokeEndLineCap="Round" Data="M20,31 L44,43 M80,31 L56,43"/>
+        <Path x:Name="Headphones" Visibility="Collapsed" Stroke="#C0A9FF" StrokeThickness="5" Data="M12,58 L12,42 C12,-2 88,-2 88,42 L88,58 M8,43 L8,63 L18,63 L18,43 Z M92,43 L92,63 L82,63 L82,43 Z"/>
+        <Path x:Name="GuardBadge" Visibility="Collapsed" Fill="#163754" Stroke="#1FFFC7" StrokeThickness="3" Data="M50,60 L68,65 L66,81 Q64,90 50,97 Q36,90 34,81 L32,65 Z M41,77 L49,84 L60,71"/>
+        <TextBlock x:Name="Mood" Canvas.Left="76" Canvas.Top="0" Foreground="{DynamicResource Amber}" FontSize="26" FontWeight="Bold"/>
        </Canvas>
        <Canvas x:Name="Glints" Opacity="0">
         <Grid Canvas.Left="25" Canvas.Top="33" Width="20" Height="20">
@@ -244,7 +254,7 @@
    <Border Grid.Column="2" Style="{StaticResource Card}" Margin="0" Padding="10">
     <Grid>
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-     <DockPanel><Button Content="Карта" DockPanel.Dock="Right" Padding="8,3" Margin="0" Foreground="{DynamicResource Mint}" Click="Map_Click"/>
+     <DockPanel><Button Content="3D" DockPanel.Dock="Right" Padding="8,3" Margin="6,0,0,0" Click="Earth_Click"/><Button Content="Карта" DockPanel.Dock="Right" Padding="8,3" Margin="0" Foreground="{DynamicResource Mint}" Click="Map_Click"/>
       <TextBlock FontWeight="SemiBold" VerticalAlignment="Center" FontSize="14" Text="Страны и направления"/></DockPanel>
      <TextBlock Grid.Row="1" x:Name="DetailTitle" Foreground="{DynamicResource Secondary}" FontSize="12" Margin="0,3,0,8" Text="Все приложения"/>
      <DataGrid Grid.Row="2" x:Name="CountryGrid" RowHeight="30" ColumnHeaderHeight="30" FontSize="12">
@@ -266,7 +276,7 @@
       <TextBlock x:Name="HintText" FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap"/>
      </StackPanel>
      <StackPanel Orientation="Horizontal" Grid.Column="1">
-     <Button Click="Center_Click" Content="Центр" Padding="13,5" Margin="8,0,0,0" ToolTip="Умный дозор, сети, защита, ресурсы и игры"/>
+     <Button x:Name="CenterButton" Click="Center_Click" Content="Центр" Padding="13,5" Margin="8,0,0,0" ToolTip="Умный дозор, сети, защита, ресурсы и игры"/>
      <Button x:Name="ShieldButton" Click="Shield_Click" IsEnabled="False" Padding="11,5" Margin="10,0,15,0" ToolTip="Блокировка рекламы и трекеров без расширений">
       <StackPanel Orientation="Horizontal">
        <Path Width="16" Height="19" Stretch="Uniform" StrokeThickness="1.6" Stroke="{DynamicResource Mint}" Data="M10,1 L18,4 V10 Q18,17 10,21 Q2,17 2,10 V4 Z M6,10 L9,13 L14,7"/>

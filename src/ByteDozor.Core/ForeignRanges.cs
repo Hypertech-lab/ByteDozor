@@ -10,7 +10,7 @@ public sealed partial class GeoDatabase
         && c is not ("RU" or "ZZ" or "XX" or "EU" or "AP");
 
     // Restrict blocking to public unicast space. Treat every missing interval as allowed.
-    public IEnumerable<string> ForeignRanges()
+    public IEnumerable<string> ForeignRanges(string? country=null)
     {
         foreach(var s in Generate(v4, false, new[]{
             ("1.0.0.0","9.255.255.255"), ("11.0.0.0","100.63.255.255"),
@@ -18,13 +18,13 @@ public sealed partial class GeoDatabase
             ("169.255.0.0","172.15.255.255"),("172.32.0.0","191.255.255.255"),
             ("192.0.3.0","192.167.255.255"),("192.169.0.0","198.17.255.255"),
             ("198.20.0.0","198.51.99.255"),("198.51.101.0","203.0.112.255"),
-            ("203.0.114.0","223.255.255.255")})) yield return s;
+            ("203.0.114.0","223.255.255.255")},country)) yield return s;
         foreach(var s in Generate(v6,true,new[]{("2000::","2001:db7:ffff:ffff:ffff:ffff:ffff:ffff"),
-            ("2001:db9::","3ffe:ffff:ffff:ffff:ffff:ffff:ffff:ffff"),("3fff:1000::","3fff:ffff:ffff:ffff:ffff:ffff:ffff:ffff")}))
+            ("2001:db9::","3ffe:ffff:ffff:ffff:ffff:ffff:ffff:ffff"),("3fff:1000::","3fff:ffff:ffff:ffff:ffff:ffff:ffff:ffff")},country))
             yield return s;
     }
 
-    private static IEnumerable<string> Generate(Range[] ranges,bool ipv6,(string,string)[] allowed)
+    private static IEnumerable<string> Generate(Range[] ranges,bool ipv6,(string,string)[] allowed,string? country)
     {
         string Format(UInt128 value)
         {
@@ -42,7 +42,7 @@ public sealed partial class GeoDatabase
             {
                 var r=ranges[i];
                 if(r.First>hi) break;
-                if(r.Last>=lo && ForeignCode(r.Country))
+                if(r.Last>=lo && (country==null?ForeignCode(r.Country):r.Country==country && (country=="RU" || ForeignCode(country))))
                 {
                     var left=UInt128.Max(r.First,lo); var right=UInt128.Min(r.Last,hi);
                     if(a!=0 && left>b+1) {yield return Interval(a,b);a=0;}

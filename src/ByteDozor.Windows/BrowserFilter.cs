@@ -11,6 +11,7 @@ internal sealed class BrowserFilter(string directory,IBrowserSettings system,Shi
     private Process? watcher;
     private ProxyProfile? applied;
     internal bool Attached=>endpoint is {Running:true} && applied==system.Read() && (watcher==null || !watcher.HasExited);
+    internal BrowserEndpoint? Endpoint=>endpoint;
     internal bool Delivered=>endpoint?.Delivered==true;
     private static bool Own(string url)=>Regex.IsMatch(url,@"\Ahttp://127\.0\.0\.1:[0-9]{1,5}/bytedozor/[a-f0-9]{32}\.pac\z",RegexOptions.CultureInvariant);
     internal static void Recover(string directory,IBrowserSettings profile,int? pid=null)
@@ -33,7 +34,7 @@ internal sealed class BrowserFilter(string directory,IBrowserSettings system,Shi
         var old=system.Read();
         if(endpoint==null?!old.Free:applied!=old)
             throw new IOException("Уже настроен прокси или сценарий Windows. Щит не будет менять чужие параметры.");
-        var next=new BrowserEndpoint(names,n=>stats.Hit(n,DateOnly.FromDateTime(DateTime.Today)));
+        var next=new BrowserEndpoint(names,(n,agent)=>stats.Hit(n,DateOnly.FromDateTime(DateTime.Today),agent));
         var target=new ProxyProfile(old.Flags|ProxyProfile.Script,next.Url);
         try
         {

@@ -112,7 +112,7 @@ internal sealed class EtwCollector(TrafficStore store, Action<string, Exception>
             var geo = Volatile.Read(ref database).Lookup(remote);
             var (name,exe,_) = GetProcess(ev.ProcessID);
             var time = ev.TimeStamp.ToLocalTime();
-            store.Add(DateOnly.FromDateTime(time),name,geo,outgoing,bytes,time.Hour,exe);
+            store.Add(DateOnly.FromDateTime(time),name,geo,outgoing,bytes,time.Hour,exe,time.Minute);
             if (outgoing) Interlocked.Add(ref sent,bytes); else Interlocked.Add(ref received,bytes);
             Interlocked.Increment(ref accepted);
             if(Live is {} live)

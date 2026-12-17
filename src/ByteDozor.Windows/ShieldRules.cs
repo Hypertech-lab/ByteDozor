@@ -13,6 +13,13 @@ internal sealed record ShieldRules(string[] Allow,string[] Deny,bool Auto)
     public int To {get;init;}=7;
     public bool Extended {get;init;}
     public bool Phishing {get;init;}
+    public string[] Patterns {get;init;}=[];
+    public string[] Sources {get;init;}=[];
+    public string[] Imported {get;init;}=[];
+    public bool Telemetry {get;init;}
+    public bool Analytics {get;init;}
+    public DateTimeOffset Fetched {get;init;}
+    public int ExtraFeeds {get;init;}
     internal bool Restricted(int hour)=>Family!=0 && InHours(hour);
     internal bool InHours(int hour)=>(From==To || (From<To ? hour>=From && hour<To : hour>=From || hour<To));
     internal static readonly ShieldRules Empty=new([],[],false);

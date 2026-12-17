@@ -16,7 +16,7 @@ internal static class TitleBar
     {
         Palette.Apply(window);
         window.SourceInitialized += (_, _) => Apply(window);
-        window.Loaded += (_, _) => Apply(window);
+        window.Loaded += (_, _) => { Apply(window);if(Labels.English)Labels.Apply(window,true); };
     }
 
     internal static bool Apply(Window window)

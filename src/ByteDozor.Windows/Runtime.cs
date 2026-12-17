@@ -46,6 +46,23 @@ internal sealed class Paths
         Root = root ?? (InProgramFiles && (ServiceMode || Directory.Exists(shared)) ? shared : Local);
         Store = new(Path.Combine(Root,"traffic.db"));
     }
+    internal void PreservePreviousVersion(string? shieldFile)
+    {
+        if(!File.Exists(Store.Path) && !File.Exists(Settings))return;
+        var marker=Path.Combine(Root,"data-version.txt");
+        var version=ReleaseCheck.Current.ToString();
+        if(File.Exists(marker) && File.ReadAllText(marker)==version)return;
+        string dir=Path.Combine(Root,"Before-"+version);
+        Directory.CreateDirectory(dir);
+        if(File.Exists(Store.Path))
+        {
+            Store.Backup();
+            File.Copy(Store.Path+".bak",Path.Combine(dir,"traffic.db"),true);
+        }
+        foreach(var file in new[]{Settings,Path.Combine(Root,"activity.json"),shieldFile})
+            if(file!=null && File.Exists(file))File.Copy(file,Path.Combine(dir,Path.GetFileName(file)),true);
+        File.WriteAllText(marker,version);
+    }
     public void LoadHistory()
     {
         var history = Path.Combine(Root,"traffic.json");
@@ -59,6 +76,8 @@ internal sealed class Paths
             }
         }
         Store.Load(history);
+        var marker=Path.Combine(Root,"data-version.txt");
+        if(!File.Exists(marker))File.WriteAllText(marker,ReleaseCheck.Current.ToString());
     }
     public static void Write<T>(string file,T data)
     {

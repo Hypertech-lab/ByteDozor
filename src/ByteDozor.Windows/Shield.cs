@@ -24,11 +24,15 @@ internal sealed class ShieldStats
     {
         lock(gate)days=(saved??[]).Where(d=>d!=null && d.Ads>=0 && d.Trackers>=0).Take(62).ToArray();
     }
-    internal void Hit(string name,DateOnly now)
+    private readonly Dictionary<string,long> browsers=[];
+    internal string BrowserSummary{get{lock(gate)return string.Join("    ·    ",browsers.OrderByDescending(x=>x.Value).Select(x=>x.Key+"  "+x.Value));}}
+    internal ShieldDay[] History{get{lock(gate)return days.ToArray();}}
+    internal void Hit(string name,DateOnly now,string agent="")
     {
         var tracker=ShieldRules.Tracker(name);
         lock(gate)
         {
+            if(agent!="")browsers[agent]=browsers.GetValueOrDefault(agent)+1;
             if(days.Length==0 || days[0].Date!=now)
                 days=[new(now,0,0),..days.Where(d=>d.Date<now && d.Date>=now.AddDays(-61))];
             if(journal)
@@ -186,6 +190,7 @@ internal sealed partial class Shield : IDisposable
         try{Stats.Restore(Paths.Read<ShieldDay[]>(Counts));}catch(Exception){Warning="Не удалось прочитать статистику Щита.";}
         if(!BrowserMode)try{Observe(hosts.Inspect());}catch(Exception ex){Warning=ex.Message;}
         ReadExtras();
+        ReadSubscriptions();
         StartBrowser();
     }
     private void Observe(ShieldSection section)
@@ -198,9 +203,10 @@ internal sealed partial class Shield : IDisposable
     {
         var name=ShieldRules.Normalize(raw);
         if(Rules.Phishing && threats.Contains(name))return "Предупреждение о фишинге";
-        if(active.Contains(name))return BrowserMode?"Заблокирован встроенным фильтром":"Заблокирован в hosts";
+        if(DomainPolicy.Blocks(active,name))return BrowserMode?"Заблокирован встроенным фильтром":"Заблокирован в hosts";
         if(Rules.Allow.Contains(name))return "В белом списке";
-        if(!Rules.Effective(feed).Contains(name))return "Нет правила блокировки";
+        if(temporary.ContainsKey(name))return "Временно разрешён";
+        if(!DomainPolicy.Blocks(Combined(Rules,feed),name))return "Нет правила блокировки";
         return Active?"Пропущен или ожидает применения":"Будет заблокирован после включения";
     }
     internal async Task Change(ShieldRules? rules,bool enabled)
@@ -252,7 +258,7 @@ internal sealed partial class Shield : IDisposable
                 ShieldSection? section=null;
                 if(Active && browser!=null)
                 {
-                    var names=Rules.Effective(parsed);
+                    var names=Combined(Rules,parsed);
                     browser.Apply(names);
                     section=new("",names);
                 }
@@ -299,6 +305,7 @@ internal sealed partial class Shield : IDisposable
             try{Stats.Flush(Counts);}catch(Exception){Warning="Не удалось сохранить счётчики.";}
         }
         CheckBrowser();
+        if(!Busy && !disposed && !token.IsCancellationRequested)await MaintainFilters(token,editing);
         await Schedule(token);
         if(editing || Busy || !Active || !Rules.Auto || DateTimeOffset.UtcNow<nextUpdate || token.IsCancellationRequested)return;
         try{await Refresh(token);}

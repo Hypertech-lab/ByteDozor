@@ -69,7 +69,12 @@ public partial class MainWindow
         try
         {
             var version=await ReleaseCheck.Fetch(closing.Token);
-            if(version>ReleaseCheck.Current && !closing.IsCancellationRequested && settings.Plus.AutoInstall && await SecureUpdate.Prepare(version,closing.Token))return;
+            if(version>ReleaseCheck.Current && !closing.IsCancellationRequested)desk.Note("Обновления","Доступен БайтДозор "+version,"Открыть выпуски можно в разделе «Система».");
+            if(version>ReleaseCheck.Current && !closing.IsCancellationRequested && settings.Plus.AutoInstall && SecureUpdate.Available)
+            {
+                await Task.Run(()=>SettingsFile.Backup(paths,settings,shield));
+                if(await SecureUpdate.Prepare(version,closing.Token))return;
+            }
             if(version>ReleaseCheck.Current && !closing.IsCancellationRequested && !game.Quiet)
                 tray.ShowBalloonTip(8000,"Доступен БайтДозор "+version,"Откройте «Мой дозор» → «Система» → «Открыть выпуски на GitHub».",Forms.ToolTipIcon.Info);
         }

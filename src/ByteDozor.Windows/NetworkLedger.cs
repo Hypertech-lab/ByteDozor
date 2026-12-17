@@ -46,6 +46,7 @@ internal sealed class NetworkLedger
     private bool dirty,reading;
     internal string Dns {get;private set;}="—";
     internal bool? Online {get;private set;}
+    internal bool MobileActive=>profiles.Values.Any(p=>p.Mobile);
     internal string Month=>DateTime.Today.ToString("yyyy-MM");
     internal NetworkLedger(Paths paths)
     {
@@ -150,7 +151,7 @@ internal sealed class NetworkLedger
                 ((INetworkConnection)connection).GetAdapterId(out Guid id);
                 string name=connection.GetNetwork().GetName();
                 var card=cards.FirstOrDefault(c=>Guid.TryParse(c.Id,out var g) && g==id);
-                profiles[id.ToString("D").ToUpperInvariant()]=new(name,Mobile(name+" "+card?.Description));
+                profiles[id.ToString("D").ToUpperInvariant()]=new(name,Mobile(name+" "+card?.Description) || card?.NetworkInterfaceType is NetworkInterfaceType.Wwanpp or NetworkInterfaceType.Wwanpp2);
             }
         }
         catch(Exception){}
