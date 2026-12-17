@@ -1,5 +1,3 @@
-using System.Diagnostics;
-using System.Net.Http;
 using System.Net.NetworkInformation;
 using System.Windows;
 using static ByteDozor.Windows.BytesConverter;
@@ -8,6 +6,8 @@ namespace ByteDozor.Windows;
 
 internal sealed class ConnectionHistory
 {
+    internal Action<string,string,string,long>? Measured;
+    internal LinkMonitor Quality {get;}=new();
     internal sealed record Reading(string Id,string Name,string Kind,long Sent,long Received);
     internal sealed record Stat(string Name,string Kind,string Up,string Down,string Total);
     private readonly Dictionary<string,Reading> previous=new();
@@ -73,6 +73,7 @@ internal sealed class ConnectionHistory
         {
             var old=previous.GetValueOrDefault(c.Id)??c;
             long up=Math.Max(0,c.Sent-old.Sent),down=Math.Max(0,c.Received-old.Received);
+            Measured?.Invoke(c.Id,c.Name,c.Kind,dt is >0 and <=10000?up+down:0);
             long total=volumes[c.Id]=volumes.GetValueOrDefault(c.Id)+up+down;
             string Rate(long n)=>dt<=0?"—":Format((long)(n*1000d/dt))+"/с";
             return new Stat(c.Name,c.Kind,Rate(up),Rate(down),Format(total));
@@ -85,52 +86,65 @@ internal sealed class ConnectionHistory
 
 internal partial class WatchWindow
 {
+    private LinkMonitor Monitor => history.Quality;
+    private IReadOnlyList<LinkSample>? shown;
     private void RefreshNetwork()
     {
         Adapters.ItemsSource=history.Adapters;
         VpnSummary.Text="Средний поток программ за сеанс    ·    "+history.Comparison;
         Incidents.Text=history.Journal.Length==0?"Ожидаем первые измерения…":history.Journal;
+        Probe.IsEnabled=!Monitor.Busy;
+        Quality.Text=Monitor.Busy?"Проверяем связь с yandex.ru…":Monitor.Latest?.ToString()??"Проверок пока нет.";
+        if(Monitor.Error.Length!=0) Quality.Text+="    "+Monitor.Error;
+        ScheduleInfo.Text=Monitor.Minutes==0?"Расписание выключено. Ручные проверки на диск не записываются.":
+            $"Каждые {Monitor.Minutes} мин при активном сборе. Журнал за 30 дней хранится на этом компьютере.";
+        ClearJournal.IsEnabled=Monitor.Samples.Count>0 || Monitor.Latest!=null || Monitor.Error.Length!=0;
+        if(shown==Monitor.Samples)return;
+        shown=Monitor.Samples;
+        SamplesGrid.ItemsSource=shown;
+        int offline=shown.Count(x=>!x.Online);
+        int failed=shown.Count(x=>x.Online && x.Code==null);
+        SampleStats.Text=shown.Count==0?"Журнал проверок пуст":$"Проверок {shown.Count}    ·    Без сети {offline}    ·    Без ответа HTTPS при доступной сети {failed}";
+        SamplesGrid.Visibility=shown.Count==0?Visibility.Collapsed:Visibility.Visible;
     }
-    private string measurement="";
     private async void Probe_Click(object sender,RoutedEventArgs e)
     {
         Probe.IsEnabled=false;
-        Quality.Text="Проверяем задержку и доступность…";
-        var token=stop.Token;
+        Quality.Text="Проверяем связь с yandex.ru…";
+        await Monitor.Run(token:stop.Token);
+        shown=null;
+        RefreshNetwork();
+    }
+    private void Schedule_Click(object sender,RoutedEventArgs e)
+    {
+        if(Interval.SelectedIndex<0)return;
+        int minutes=LinkMonitor.Intervals[Interval.SelectedIndex];
+        if(minutes==Monitor.Minutes){ScheduleInfo.Text="Этот режим уже выбран.";return;}
+        if(minutes>0 && !Confirm($"Проверять yandex.ru каждые {minutes} мин во время сбора, в том числе в трее? Сервер увидит внешний IP. Проверки расходуют трафик. Результаты ручных и автоматических проверок будут храниться локально до 30 дней."))
+        {Interval.SelectedIndex=Array.IndexOf(LinkMonitor.Intervals,Monitor.Minutes);return;}
+        var old=prefs.ProbeMinutes;
         try
         {
-            using var timeout=CancellationTokenSource.CreateLinkedTokenSource(token);
-            timeout.CancelAfter(TimeSpan.FromSeconds(18));
-            var results=new List<long>();
-            using var ping=new Ping();
-            for(int i=0;i<5;i++)
-            {
-                try
-                {
-                    var response=await ping.SendPingAsync("yandex.ru",TimeSpan.FromSeconds(1.5),cancellationToken:timeout.Token);
-                    if(response.Status==IPStatus.Success)results.Add(response.RoundtripTime);
-                }
-                catch(PingException){}
-                await Task.Delay(250,timeout.Token);
-            }
-            var delay=results.Count==0?"Нет ответов ICMP":$"Средняя задержка {results.Average():N0} мс";
-            measurement=$"{DateTime.Now:dd.MM HH:mm}   ·   yandex.ru   ·   {delay}   ·   Без ответа {5-results.Count} из 5";
-            using var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false}){Timeout=TimeSpan.FromSeconds(5)};
-            var sw=Stopwatch.StartNew();
-            using var request=new HttpRequestMessage(HttpMethod.Head,"https://yandex.ru/");
-            using var result=await http.SendAsync(request,HttpCompletionOption.ResponseHeadersRead,timeout.Token);
-            measurement+=$"   ·   HTTPS {(int)result.StatusCode} за {sw.ElapsedMilliseconds} мс";
-            Quality.Text=measurement+". Сервер может ограничивать ответы ICMP.";
+            prefs.ProbeMinutes=minutes;
+            Paths.Write(paths.Settings,prefs);
+            Monitor.Schedule(minutes);
+            RefreshNetwork();
         }
-        catch(Exception ex) when(ex is PingException or HttpRequestException or OperationCanceledException or System.Net.Sockets.SocketException)
-        {Quality.Text=measurement+"   Проверку не удалось завершить.";}
-        finally{Probe.IsEnabled=true;}
+        catch(Exception ex){prefs.ProbeMinutes=old;Quality.Text=ex.Message;}
+    }
+    private void ClearJournal_Click(object sender,RoutedEventArgs e)
+    {
+        if(!Confirm("Удалить все результаты проверок связи? Расписание и статистика трафика сохранятся."))return;
+        try{Monitor.Clear();shown=null;RefreshNetwork();}
+        catch(Exception ex){Quality.Text=ex.Message;}
     }
     private void CopyQuality_Click(object sender,RoutedEventArgs e)
     {
         try
         {
-            Clipboard.SetText("БайтДозор · состояние сетевых интерфейсов Windows за текущий сеанс\n"+measurement+"\n"+speedNote+"\n"+history.Journal);
+            var lines=Monitor.Samples.AsEnumerable();
+            if(Monitor.Latest is {} latest && latest!=Monitor.Samples.FirstOrDefault())lines=lines.Prepend(latest);
+            Clipboard.SetText("БайтДозор · проверки yandex.ru\n"+string.Join("\n",lines)+"\n"+speedNote+"\nСостояние сети за сеанс\n"+history.Journal);
             ((System.Windows.Controls.Button)sender).Content="Скопировано";
         }
         catch(System.Runtime.InteropServices.ExternalException){Quality.Text="Буфер обмена занят.";}

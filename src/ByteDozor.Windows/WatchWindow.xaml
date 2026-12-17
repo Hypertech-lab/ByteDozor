@@ -33,11 +33,12 @@
   <DockPanel Margin="0,0,0,14">
    <Image Source="/ByteDozor;component/Assets/Owl.png" Width="42" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality"/>
    <TextBlock Text="Мой дозор" FontWeight="Bold" FontSize="22" Margin="0,0,14,0"/>
-   <StackPanel x:Name="Tabs" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+   <WrapPanel x:Name="Tabs" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
     <Button Content="Сводка" Click="Switch"/><Button Content="Карта" Click="Switch"/>
     <Button Content="Ночной дозор" Click="Switch"/><Button Content="Связь" Click="Switch"/>
     <Button Content="Профили" Click="Switch"/><Button Content="Система" Click="Switch"/>
-   </StackPanel>
+    <Button x:Name="ShieldTab" Content="Щит" Click="Switch"/>
+   </WrapPanel>
   </DockPanel>
   <Grid Grid.Row="1" x:Name="Pages">
    <ScrollViewer VerticalScrollBarVisibility="Auto">
@@ -127,7 +128,14 @@
      <Border Style="{StaticResource Tile}"><StackPanel>
       <DockPanel><Button x:Name="Probe" DockPanel.Dock="Right" Content="Проверить связь" Click="Probe_Click"/>
        <TextBlock Text="Качество связи" Style="{StaticResource Heading}"/></DockPanel>
-      <TextBlock x:Name="Quality" Style="{StaticResource Muted}" Text="По кнопке выполняются 5 проверок задержки до yandex.ru и запрос заголовков HTTPS. Сервер увидит адрес подключения."/>
+      <TextBlock x:Name="Quality" TextWrapping="Wrap" FontSize="15" Foreground="{DynamicResource Mint}" Margin="0,6"/>
+      <TextBlock Style="{StaticResource Muted}" Text="Пять запросов ICMP и один запрос заголовков HTTPS к yandex.ru. Сервер увидит внешний IP. Отсутствие ответа одного узла не доказывает обрыв интернета."/>
+      <WrapPanel Margin="0,12,0,0">
+       <TextBlock Text="Расписание" Margin="0,0,12,0" FontWeight="SemiBold"/>
+       <ComboBox x:Name="Interval" Width="168" Height="34" AutomationProperties.Name="Частота проверки связи"/>
+       <Button Content="Применить" Margin="8,0,0,0" Click="Schedule_Click"/>
+      </WrapPanel>
+      <TextBlock x:Name="ScheduleInfo" Style="{StaticResource Muted}"/>
       <WrapPanel Margin="0,10,0,0">
        <Button x:Name="DownloadTest" Content="Замерить загрузку · 10 МБ" Click="Speed_Click"/>
        <Button Content="Проверить отдачу на сайте Selectel" Click="Selectel_Click"/>
@@ -136,8 +144,22 @@
       <TextBlock x:Name="ResultText" Style="{StaticResource Muted}"/>
       <TextBlock x:Name="VpnSummary" Margin="0,12,0,0" FontSize="14" Foreground="{DynamicResource Mint}" TextWrapping="Wrap"/>
      </StackPanel></Border>
+     <DockPanel Margin="0,14,0,8">
+      <Button x:Name="ClearJournal" Content="Очистить журнал…" DockPanel.Dock="Right" Click="ClearJournal_Click"/>
+      <Button DockPanel.Dock="Right" Content="Копировать отчёт" Click="CopyQuality_Click"/>
+      <TextBlock Text="Журнал проверок" Style="{StaticResource Heading}"/>
+     </DockPanel>
+     <TextBlock x:Name="SampleStats" Margin="0,0,0,8" TextWrapping="Wrap" Foreground="{DynamicResource Secondary}"/>
+     <DataGrid x:Name="SamplesGrid" Height="182" RowHeight="32" ColumnHeaderHeight="32" CanUserSortColumns="False" MinColumnWidth="145">
+      <DataGrid.Columns>
+       <DataGridTextColumn Header="Местное время" Binding="{Binding Time}" Width="1.3*" MinWidth="178"/>
+       <DataGridTextColumn Header="Результат" Binding="{Binding State}" Width="1.5*" MinWidth="180"/>
+       <DataGridTextColumn Header="ICMP · ответы" Binding="{Binding Delay}" Width="*"/>
+       <DataGridTextColumn Header="HTTPS" Binding="{Binding Https}" Width="*"/>
+      </DataGrid.Columns>
+     </DataGrid>
      <TextBlock Text="Сетевые адаптеры" Style="{StaticResource Heading}" Margin="0,14,0,8"/>
-     <DataGrid x:Name="Adapters" Height="170" RowHeight="32" ColumnHeaderHeight="32">
+     <DataGrid x:Name="Adapters" Height="170" RowHeight="32" ColumnHeaderHeight="32" MinColumnWidth="128">
       <DataGrid.Columns>
        <DataGridTextColumn Header="Адаптер" Binding="{Binding Name}" Width="1.4*"/>
        <DataGridTextColumn Header="Тип" Binding="{Binding Kind}" Width="*"/>
@@ -147,8 +169,7 @@
       </DataGrid.Columns>
      </DataGrid>
      <TextBlock Text="Счётчики Windows с запуска интерфейса. Тип VPN определяется приблизительно. Один и тот же обмен может пройти через несколько адаптеров, поэтому их объёмы не складываются." Style="{StaticResource Muted}"/>
-     <DockPanel Margin="0,14,0,8"><Button DockPanel.Dock="Right" Content="Копировать отчёт" Click="CopyQuality_Click"/>
-      <TextBlock Text="Журнал доступности сети" Style="{StaticResource Heading}"/></DockPanel>
+     <TextBlock Text="Изменения сети за сеанс" Style="{StaticResource Heading}" Margin="0,14,0,8"/>
      <Border Style="{StaticResource Tile}"><TextBlock x:Name="Incidents" TextWrapping="Wrap" LineHeight="21"/></Border>
      <TextBlock Text="Записи отражают состояние сетевых интерфейсов Windows. Доступ в интернет при работающем адаптере может отсутствовать." Style="{StaticResource Muted}"/>
     </StackPanel>
@@ -192,6 +213,76 @@
       <WrapPanel Margin="0,12,0,0"><Button x:Name="EnableStartup" Content="Включить автозапуск…" Click="Startup_Click"/><Button x:Name="DisableStartup" Content="Отключить автозапуск" Click="Startup_Click"/></WrapPanel>
      </StackPanel></Border>
      <TextBlock x:Name="SystemStatus" Style="{StaticResource Muted}"/>
+    </StackPanel>
+   </ScrollViewer>
+   <ScrollViewer x:Name="ShieldPage" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+    <StackPanel Margin="0,0,10,0">
+     <Border Style="{StaticResource Tile}" BorderBrush="#14776F">
+      <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="{DynamicResource CardStartColor}" Offset="0"/><GradientStop Color="{DynamicResource CardEndColor}" Offset="1"/></LinearGradientBrush></Border.Background>
+      <DockPanel>
+       <Button x:Name="ShieldToggle" Content="Включить защиту" DockPanel.Dock="Right" Style="{StaticResource ActionButton}" Padding="20,10" VerticalAlignment="Center" Margin="14,0,0,0" Click="ShieldToggle_Click"/>
+       <Path DockPanel.Dock="Left" Width="36" Height="43" Stretch="Uniform" StrokeThickness="2.5" Stroke="{DynamicResource Mint}" Margin="0,0,16,0" Data="M16,1 L29,6 V16 Q29,27 16,34 Q3,27 3,16 V6 Z M9,16 L14,21 L23,11"/>
+       <StackPanel>
+        <TextBlock x:Name="ShieldTitle" FontSize="22" FontWeight="SemiBold"/>
+        <TextBlock x:Name="ShieldSubtitle" Style="{StaticResource Muted}"/>
+       </StackPanel>
+      </DockPanel>
+     </Border>
+     <UniformGrid Rows="1" Margin="0,10,0,0">
+      <Border Style="{StaticResource Tile}" Margin="0,0,8,0"><StackPanel>
+       <TextBlock Text="Блокировок сегодня" Foreground="{DynamicResource Secondary}"/>
+       <TextBlock x:Name="ShieldToday" FontSize="25" FontWeight="SemiBold" Foreground="{DynamicResource Mint}" Margin="0,4,0,0"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Tile}" Margin="0,0,8,0"><StackPanel>
+       <TextBlock Text="За этот месяц" Foreground="{DynamicResource Secondary}"/>
+       <TextBlock x:Name="ShieldMonth" FontSize="25" FontWeight="SemiBold" Margin="0,4,0,0"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Tile}" Margin="0,0,8,0"><StackPanel>
+       <TextBlock Text="Трекеры за день ≈" Foreground="{DynamicResource Secondary}"/>
+       <TextBlock x:Name="ShieldTracking" FontSize="25" Foreground="{DynamicResource Amber}" FontWeight="SemiBold" Margin="0,4,0,0"/>
+      </StackPanel></Border>
+      <Border Style="{StaticResource Tile}"><StackPanel>
+       <TextBlock x:Name="ShieldRuleLabel" Foreground="{DynamicResource Secondary}"/>
+       <TextBlock x:Name="ShieldRulesCount" FontSize="25" Foreground="{DynamicResource Cyan}" FontWeight="SemiBold" Margin="0,4,0,0"/>
+      </StackPanel></Border>
+     </UniformGrid>
+     <TextBlock x:Name="ShieldNote" Style="{StaticResource Muted}"/>
+     <Button x:Name="RemoveOld" Content="Убрать старый блок БайтДозора из hosts" Click="RemoveOld_Click" Visibility="Collapsed" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+      <TextBlock x:Name="ShieldMessage" Style="{StaticResource Muted}" Foreground="{DynamicResource Amber}"/>
+     <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+      <StackPanel>
+       <DockPanel>
+        <Button x:Name="ShieldUpdate" DockPanel.Dock="Right" Content="Обновить базу" Click="ShieldUpdate_Click"/>
+        <TextBlock Text="База AdAway" Style="{StaticResource Heading}"/>
+        <TextBlock x:Name="ShieldSource" Foreground="{DynamicResource Secondary}" Margin="12,0"/>
+       </DockPanel>
+       <CheckBox x:Name="ShieldAuto" Content="Проверять обновления раз в сутки при включённой защите" Margin="0,8,0,0"/>
+       <TextBlock Style="{StaticResource Muted}" Text="Список загружается с GitHub. Сервис видит IP подключения. История посещений не отправляется."/>
+      </StackPanel>
+     </Border>
+     <Border Style="{StaticResource Tile}" Margin="0,10,0,0">
+      <StackPanel>
+       <Grid>
+        <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+        <StackPanel Margin="0,0,7,0">
+         <TextBlock Text="Всегда разрешать" Style="{StaticResource Heading}" Foreground="{DynamicResource Mint}"/>
+         <TextBox x:Name="ShieldAllow" AutomationProperties.Name="Белый список" Margin="0,8,0,0" VerticalContentAlignment="Top" FontFamily="Consolas" AcceptsReturn="True" Height="82" VerticalScrollBarVisibility="Auto" MaxLength="260000"/>
+        </StackPanel>
+        <StackPanel Grid.Column="1" Margin="7,0,0,0">
+         <TextBlock Text="Блокировать дополнительно" Style="{StaticResource Heading}" Foreground="{DynamicResource Amber}"/>
+         <TextBox x:Name="ShieldDeny" AutomationProperties.Name="Чёрный список" Margin="0,8,0,0" VerticalContentAlignment="Top" FontFamily="Consolas" AcceptsReturn="True" Height="82" VerticalScrollBarVisibility="Auto" MaxLength="260000"/>
+        </StackPanel>
+       </Grid>
+       <TextBlock Style="{StaticResource Muted}" Text="Один точный домен на строку, например ads.example.com. Поддомены указывайте отдельно. Исключения действуют при следующем запросе сценария."/>
+       <DockPanel Margin="0,10,0,0">
+        <Button x:Name="ShieldSave" Content="Сохранить настройки" DockPanel.Dock="Right" Click="ShieldSave_Click"/>
+        <TextBox x:Name="ShieldDomain" Width="194" DockPanel.Dock="Left" ToolTip="Проверить сохранённые правила без запроса в интернет" AutomationProperties.Name="Домен для проверки" MaxLength="254"/>
+        <Button Content="Проверить домен" DockPanel.Dock="Left" Click="ShieldCheck_Click"/>
+        <TextBlock x:Name="ShieldResult" Margin="8,0" Foreground="{DynamicResource Cyan}" TextWrapping="Wrap"/>
+       </DockPanel>
+      </StackPanel>
+     </Border>
+     <TextBlock Style="{StaticResource Muted}" Text="Работает при открытой программе, в том числе в трее. Браузеры со своим прокси могут пропускать фильтр. Реклама с домена самого сайта может остаться."/>
     </StackPanel>
    </ScrollViewer>
   </Grid>

@@ -1,0 +1,150 @@
+<Window x:ClassModifier="internal" x:Class="ByteDozor.Windows.CenterWindow"
+ xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+ Icon="/ByteDozor;component/Assets/ByteDozor.ico" ThemeMode="Dark" WindowStartupLocation="CenterOwner"
+ Title="БайтДозор — Центр управления" Width="1100" Height="750" MinWidth="875" MinHeight="550"
+ Background="{DynamicResource Night}" Foreground="{DynamicResource Primary}" FontFamily="Segoe UI" FontSize="14">
+ <Window.Resources>
+  <ResourceDictionary>
+   <ResourceDictionary.MergedDictionaries><ResourceDictionary Source="/ByteDozor;component/Theme.xaml"/></ResourceDictionary.MergedDictionaries>
+   <Style TargetType="TextBlock"><Setter Property="VerticalAlignment" Value="Center"/><Setter Property="TextWrapping" Value="Wrap"/></Style>
+   <Style x:Key="Card" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource Panel}"/><Setter Property="CornerRadius" Value="12"/>
+    <Setter Property="BorderThickness" Value="1"/><Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+    <Setter Property="Padding" Value="18,14"/><Setter Property="Margin" Value="0,0,0,12"/>
+   </Style>
+   <Style x:Key="Title" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+    <Setter Property="FontWeight" Value="SemiBold"/><Setter Property="FontSize" Value="18"/><Setter Property="Margin" Value="0,0,0,10"/>
+   </Style>
+   <Style x:Key="Hint" TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+    <Setter Property="Foreground" Value="{DynamicResource Secondary}"/><Setter Property="Margin" Value="0,6,0,8"/>
+   </Style>
+  </ResourceDictionary>
+ </Window.Resources>
+ <DockPanel Margin="22,16">
+  <DockPanel DockPanel.Dock="Top" Margin="0,0,0,17">
+   <Image Width="44" Height="44" Source="/ByteDozor;component/Assets/Owl.png"/>
+   <TextBlock FontSize="24" FontWeight="SemiBold" Margin="12,0" Text="Центр управления"/>
+   <TextBlock Foreground="{DynamicResource Mint}" HorizontalAlignment="Right" x:Name="Stamp"/>
+  </DockPanel>
+  <TextBlock DockPanel.Dock="Bottom" x:Name="Status" Margin="0,8,0,0" Foreground="{DynamicResource Amber}" MinHeight="21"/>
+  <StackPanel x:Name="Navigation" DockPanel.Dock="Left" Width="173" Margin="0,0,18,0"/>
+  <ScrollViewer x:Name="Scroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+   <Grid x:Name="Pages" Margin="0,0,8,0">
+    <StackPanel>
+     <Border Style="{StaticResource Card}">
+      <StackPanel>
+       <DockPanel><Button DockPanel.Dock="Right" Content="Сохранить PNG" Click="Export_Click"/>
+        <ComboBox x:Name="Month" Width="180" SelectedIndex="0" Margin="0,0,10,0" DockPanel.Dock="Right" SelectionChanged="MonthChanged"><ComboBoxItem>Текущий месяц</ComboBoxItem><ComboBoxItem>Прошлый месяц</ComboBoxItem></ComboBox>
+        <TextBlock Style="{StaticResource Title}" Text="Интернет в цифрах"/>
+       </DockPanel>
+       <Viewbox Stretch="Uniform" MaxHeight="320" Margin="0,12,0,0"><Border x:Name="Poster"/></Viewbox>
+      </StackPanel>
+     </Border>
+     <Border Style="{StaticResource Card}"><StackPanel><TextBlock Style="{StaticResource Title}" Text="Умный дозор"/>
+      <StackPanel x:Name="Advice"/>
+      <TextBlock Style="{StaticResource Hint}" Text="Сравнение по собранным данным без локальной сети. Пропуски наблюдений влияют на результат."/>
+     </StackPanel></Border>
+    </StackPanel>
+    <StackPanel>
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <TextBlock Style="{StaticResource Title}" x:Name="Isp"/>
+      <TextBlock x:Name="Resolvers"/>
+      <TextBlock Style="{StaticResource Hint}" Text="Владелец сети по DB-IP ASN Lite · https://db-ip.com · при VPN виден узел выхода. Показан DNS адаптеров Windows."/>
+      <WrapPanel><CheckBox x:Name="Remember" Content="Хранить смены IP до 30 дней" Click="History_Click"/><Button Content="Очистить" Click="Clear_Click" Margin="16,0"/></WrapPanel>
+      <TextBlock x:Name="Addresses" Style="{StaticResource Hint}"/>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <DockPanel><ComboBox x:Name="Period" DockPanel.Dock="Right" Width="145" SelectedIndex="0" SelectionChanged="RangeChanged">
+       <ComboBoxItem>24 часа</ComboBoxItem><ComboBoxItem>7 дней</ComboBoxItem><ComboBoxItem>30 дней</ComboBoxItem>
+      </ComboBox><TextBlock Style="{StaticResource Title}" Text="Стабильность связи"/></DockPanel>
+      <TextBlock Style="{StaticResource Hint}" x:Name="Uptime"/>
+      <UniformGrid Rows="1" Height="95" x:Name="Chart"/>
+      <TextBlock Style="{StaticResource Hint}" Text="Слева ранние проверки, справа последние. Зелёный — доля успешных ответов, оранжевый — нет ответа, серый — нет замеров."/>
+      <WrapPanel><Button x:Name="Probes" Click="Probe_Click"/><Button Content="Проверить сейчас" Click="Run_Click" Margin="10,0"/></WrapPanel>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <TextBlock Style="{StaticResource Title}" Text="Сети и лимиты"/>
+      <TextBlock Style="{StaticResource Hint}" Text="За календарный месяц при открытой программе, включая локальный обмен. Точки доступа телефона определяются приблизительно. Выберите сеть и задайте лимит в ГБ."/>
+      <DataGrid x:Name="Networks" Height="125" SelectionChanged="NetworkChanged"><DataGrid.Columns>
+       <DataGridTextColumn Header="Профиль" Binding="{Binding Name}" Width="*"/><DataGridTextColumn Header="Тип" Binding="{Binding Kind}" Width="175"/>
+       <DataGridTextColumn Header="Расход" Binding="{Binding Volume}" Width="130"/><DataGridTextColumn Header="Лимит, ГБ" Binding="{Binding Limit}" Width="120"/>
+      </DataGrid.Columns></DataGrid>
+      <WrapPanel Margin="0,10,0,0"><TextBox x:Name="Cap" Width="100"/><Button Content="Сохранить лимит" Margin="12,0" Click="Cap_Click"/><TextBlock Text="0 отключает уведомления"/></WrapPanel>
+     </StackPanel></Border>
+    </StackPanel>
+    <StackPanel x:Name="Safety">
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <TextBlock x:Name="GuardLabel" Style="{StaticResource Title}"/>
+      <WrapPanel x:Name="Pauses"><Button Content="Пауза 5 мин" Tag="5" Click="Pause_Click"/><Button Content="15 мин" Tag="15" Margin="8,0" Click="Pause_Click"/><Button Content="30 мин" Tag="30" Click="Pause_Click"/><Button x:Name="Resume" Content="Возобновить" Tag="0" Margin="10,0" Click="Pause_Click"/></WrapPanel>
+      <TextBlock Style="{StaticResource Hint}" Text="При выходе фильтр снимается до следующего запуска. При семейных ограничениях пауза недоступна."/>
+      <CheckBox x:Name="Tracking" Content="Расширенный список трекеров"/>
+      <CheckBox x:Name="Phishing" Content="Предупреждать о фишинговых доменах" Margin="0,8,0,0"/>
+      <TextBlock Style="{StaticResource Hint}" Text="Phishing.Database с GitHub, около 11 МБ. Локальная проверка событий DNS Windows. Предупреждение может поступить после открытия страницы."/>
+      <TextBlock Foreground="{DynamicResource Cyan}" x:Name="Threat"/>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <TextBlock Style="{StaticResource Title}" Text="Семейное расписание"/>
+      <WrapPanel x:Name="Family"><CheckBox Content="Соцсети"/><CheckBox Content="Видео" Margin="18,0"/><CheckBox Content="Игры"/><CheckBox Content="18+" Margin="18,0"/></WrapPanel>
+      <WrapPanel Margin="0,12,0,0"><Button Content="Ограничить интернет для приложения" Click="Pick_Click" Tag="family"/><Button Margin="8,0" Content="Убрать" Click="Pick_Click" Tag="unset"/></WrapPanel>
+      <TextBlock x:Name="FamilyFile" Style="{StaticResource Hint}"/>
+      <WrapPanel Margin="0,12,0,0"><TextBlock Text="Закрыть с"/><ComboBox x:Name="From" Width="100" Margin="10,0"/><TextBlock Text="до"/><ComboBox x:Name="To" Width="100" Margin="10,0,20,0"/>
+       <Button Style="{StaticResource ActionButton}" Content="Применить защиту" Click="Protect_Click"/>
+      </WrapPanel>
+      <TextBlock Style="{StaticResource Hint}" Text="Категории охватывают известные домены в браузерах с системным прокси. Для выбранной программы ограничиваются новые интернет-подключения, пока работает БайтДозор. Одинаковые часы — круглосуточно. Для смены режима оставьте программу в трее."/>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <DockPanel><Button DockPanel.Dock="Right" Content="Разрешить выбранный" Click="Allow_Click"/><CheckBox x:Name="Journal" Content="Журнал блокировок на этот сеанс" Click="Journal_Click"/></DockPanel>
+      <TextBlock Style="{StaticResource Hint}" Text="Последние 60 ответов. При отключении список очищается."/>
+      <DataGrid x:Name="Events" Height="150"><DataGrid.Columns><DataGridTextColumn Header="Время" Binding="{Binding At,StringFormat=HH:mm:ss}" Width="110"/><DataGridTextColumn Header="Домен" Binding="{Binding Domain}" Width="*"/><DataGridTextColumn Header="Тип" Binding="{Binding Type}" Width="125"/></DataGrid.Columns></DataGrid>
+     </StackPanel></Border>
+    </StackPanel>
+    <StackPanel>
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <TextBlock Style="{StaticResource Title}" Text="Фоновые загрузки за сеанс"/>
+      <TextBlock x:Name="BackUsage" Foreground="{DynamicResource Cyan}"/>
+      <TextBlock Style="{StaticResource Hint}" Text="Оценка по приросту загрузок вне активного окна каждые 12 секунд."/>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <TextBlock Style="{StaticResource Title}" Text="Ресурсы компьютера"/>
+      <TextBlock Style="{StaticResource Hint}" Text="Обновление раз в четыре секунды. GPU по наиболее занятому движку. TCP учитывает установленные соединения IPv4 и IPv6. Прочерк означает отсутствие данных."/>
+      <DataGrid x:Name="ResourcesGrid" Height="385"><DataGrid.Columns>
+       <DataGridTextColumn Header="Программа" Binding="{Binding App}" Width="*"/><DataGridTextColumn Header="PID" Binding="{Binding Pid}" Width="70"/>
+       <DataGridTextColumn Header="CPU" Binding="{Binding Cpu}" Width="82"/><DataGridTextColumn Header="ОЗУ" Binding="{Binding Ram}" Width="106"/>
+       <DataGridTextColumn Header="Диск" Binding="{Binding Disk}" Width="120"/><DataGridTextColumn Header="GPU" Binding="{Binding Gpu}" Width="72"/><DataGridTextColumn Header="TCP" Binding="{Binding Tcp}" Width="65"/>
+      </DataGrid.Columns></DataGrid>
+     </StackPanel></Border>
+    </StackPanel>
+    <StackPanel>
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <TextBlock Style="{StaticResource Title}" x:Name="GameTitle"/>
+      <CheckBox x:Name="Offers" Content="Предлагать режим при запуске известных игр"/>
+      <CheckBox x:Name="Overlay" Content="Показывать виджет поверх окон" Margin="0,10,0,0"/>
+      <CheckBox x:Name="Quiet" Content="Скрыть обычные уведомления БайтДозора" Margin="0,10,0,0"/>
+      <CheckBox x:Name="Priority" Content="Повысить сетевой приоритет игры через QoS Windows" Margin="0,10,0,0"/>
+      <TextBlock Style="{StaticResource Hint}" Text="Метка приоритета применяется к исходящему трафику. Эффект зависит от сети. Для виджета подходит оконный или безрамочный режим."/>
+      <WrapPanel><Button Content="Выбрать свою игру" Click="Pick_Click" Tag="game"/><Button Content="Сбросить" Click="Pick_Click" Tag="reset" Margin="10,0"/></WrapPanel><TextBlock x:Name="Custom" Style="{StaticResource Hint}"/>
+      <WrapPanel><Button Content="Выбрать фоновую программу" Click="Pick_Click" Tag="background"/><Button Content="Убрать" Click="Pick_Click" Tag="clear" Margin="10,0"/></WrapPanel><TextBlock x:Name="BackgroundFile" Style="{StaticResource Hint}"/>
+      <TextBlock Style="{StaticResource Hint}" Text="Для выбранной фоновой программы временно блокируются новые исходящие подключения к интернету. После выхода из игры БайтДозор снимает свои правила."/>
+      <WrapPanel><Button Content="Сохранить" Click="Save_Click"/><Button x:Name="Play" Style="{StaticResource ActionButton}" Margin="12,0" Content="Включить режим" Click="Play_Click"/></WrapPanel>
+     </StackPanel></Border>
+    </StackPanel>
+    <StackPanel>
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <TextBlock Style="{StaticResource Title}" Text="Виджет рабочего стола"/>
+      <CheckBox x:Name="ShowWidget" Content="Показывать поверх окон"/>
+      <TextBlock Style="{StaticResource Hint}" Text="Перетаскивайте виджет мышью. Двойной щелчок скрывает его. Последний замер пинга доступен после проверки связи."/>
+      <TextBlock Text="Непрозрачность" Margin="0,9"/><Slider Minimum="0.35" Maximum="1" x:Name="OpacitySlider" TickFrequency=".05" IsSnapToTickEnabled="True"/>
+      <TextBlock Text="Масштаб" Margin="0,9"/><Slider Minimum="0.75" Maximum="1.6" x:Name="Zoom" TickFrequency=".05" IsSnapToTickEnabled="True"/>
+     </StackPanel></Border>
+     <Border Style="{StaticResource Card}"><StackPanel>
+      <TextBlock Style="{StaticResource Title}" Text="Уведомления и обновления"/>
+      <CheckBox x:Name="Alerts" Content="Пинг от 150 мс, падение потока загрузки и крупные загрузки от 1 ГБ"/>
+      <CheckBox x:Name="Install" Content="Проверять обновления при запуске и устанавливать подписанные при выходе" Margin="0,12,0,0"/>
+      <TextBlock x:Name="Signing" Style="{StaticResource Hint}"/>
+      <Button Style="{StaticResource ActionButton}" HorizontalAlignment="Left" Content="Сохранить настройки" Click="Save_Click"/>
+     </StackPanel></Border>
+    </StackPanel>
+   </Grid>
+  </ScrollViewer>
+ </DockPanel>
+</Window>

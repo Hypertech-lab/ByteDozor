@@ -1,5 +1,13 @@
-﻿[CmdletBinding()]
-param([string]$Compiler)
+[CmdletBinding()]
+param([string]$Compiler,[string]$SigningThumbprint=$env:BYTEDOZOR_SIGN_CERT)
+function Set-ByteDozorSignature([string]$FilePath){
+    if(!$SigningThumbprint){return}
+    if($SigningThumbprint -notmatch '^[A-Fa-f0-9]{40}$'){throw 'Invalid certificate thumbprint'}
+    $cert=Get-ChildItem Cert:\CurrentUser\My,Cert:\LocalMachine\My -CodeSigningCert | Where-Object { $_.Thumbprint -eq $SigningThumbprint -and $_.HasPrivateKey } | Select-Object -First 1
+    if(!$cert){throw 'Signing certificate not available'}
+    $result=Set-AuthenticodeSignature -LiteralPath $FilePath -Certificate $cert -HashAlgorithm SHA256 -TimestampServer 'http://timestamp.digicert.com'
+    if($result.Status -ne 'Valid' -or !$result.TimeStamperCertificate -or (Get-AuthenticodeSignature -LiteralPath $FilePath).Status -ne 'Valid'){throw "Signature verification failed for $FilePath"}
+}
 $ErrorActionPreference='Stop'
 Set-Location -LiteralPath $PSScriptRoot
 $version=([xml](Get-Content Directory.Build.props -Raw)).Project.PropertyGroup.Version
@@ -24,10 +32,12 @@ dotnet build ByteDozor.slnx -c Release -m:1 --disable-build-servers
 if($LASTEXITCODE){throw 'Test build failed'}
 dotnet tests\ByteDozor.Tests\bin\Release\net10.0\ByteDozor.Tests.dll $db
 if($LASTEXITCODE){throw 'Database validation failed'}
-dotnet tests\ByteDozor.Windows.Tests\bin\Release\net10.0-windows\ByteDozor.Windows.Tests.dll --ui --plan
+dotnet tests\ByteDozor.Windows.Tests\bin\Release\net10.0-windows\ByteDozor.Windows.Tests.dll --ui --plan --dropdowns
 if($LASTEXITCODE){throw 'Windows checks failed'}
 $target=$payload
 . "$PSScriptRoot\installer\Copy-Licenses.ps1"
+Set-ByteDozorSignature (Join-Path $payload 'ByteDozor.exe')
 & $Compiler /Q "/DBuildVersion=$version" "/DPayload=$payload" "$PSScriptRoot\installer\ByteDozor.iss"
 if($LASTEXITCODE){throw 'Installer compilation failed'}
+Set-ByteDozorSignature (Join-Path $out "ByteDozor-Setup-$version.exe")
 Get-FileHash -LiteralPath (Join-Path $out "ByteDozor-Setup-$version.exe") | Format-List Path,Hash

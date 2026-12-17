@@ -2,6 +2,12 @@ using System.IO;
 using System.Net;
 using System.Net.Sockets;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Automation.Peers;
+using System.Windows.Automation.Provider;
+using System.Windows.Input;
+using System.Windows.Media;
 using ByteDozor.Windows;
 using ByteDozor.Core;
 
@@ -25,6 +31,9 @@ internal static class Program
                EtwCollector.Remote(local,remote,remote)!=null) throw new Exception("Endpoint classification");
             Console.WriteLine("PASS: IPv4/IPv6 endpoints");
             var paths=new Paths(root);
+            BrowserTests.Run(root,args).GetAwaiter().GetResult();
+            PlusTests.Run(root).GetAwaiter().GetResult();
+            ShieldTests.Run(root,args.Contains("--shield-feed")).GetAwaiter().GetResult();
             paths.Store.Load();
             Paths.Write(paths.Settings,new Preferences{Limit=100});
             if(Paths.Read<Preferences>(paths.Settings)?.Limit!=100) throw new Exception("preferences");
@@ -89,6 +98,15 @@ internal static class Program
                 MainWindow.RangeFor(7,day,day.AddDays(-5))!=(day.AddDays(-5),day))
                 throw new Exception("report presets");
             Console.WriteLine("PASS: yesterday, leap month, 30 days and billing cycle");
+            var monday=new DateOnly(2027,1,4);
+            foreach(var today in new[]{monday,monday.AddDays(6)})
+                if(MainWindow.RangeFor(8,today,today)!=(monday.AddDays(-7),monday.AddDays(-1)))
+                    throw new Exception("calendar week");
+            var range=new TimeSlice(march.AddDays(-1),march);
+            if(MainWindow.RangeFor(10,day,day,range)!=(range.From,range.To) || range.Previous.Days!=2)
+                throw new Exception("custom dates");
+            Console.WriteLine("PASS: full Monday-Sunday week across years and custom leap-day range");
+            CheckLinks(paths);
             var adapters=new ConnectionHistory();
             adapters.Record([new("a","Test","Wi-Fi",100,100)],true,null,1000);
             adapters.Record([new("a","Test","Wi-Fi",5100,3100)],true,null,3000);
@@ -163,11 +181,31 @@ internal static class Program
                 Console.WriteLine("PASS: animated eye glints and fade");
                 w.PeriodBox.ApplyTemplate();
                 if(w.PeriodBox.Template.FindName("DropPanel",w.PeriodBox) is not System.Windows.Controls.Border ||
-                   w.PeriodBox.Items.Count!=8 || w.PeriodBox.SelectedIndex!=2)
+                   w.PeriodBox.Items.Count!=11 || w.PeriodBox.SelectedIndex!=2)
                     throw new Exception("Period template");
                 w.PeriodBox.SelectedIndex=0;
                 if(w.PeriodBox.Text!="Сегодня") throw new Exception("Period selection");
                 Console.WriteLine("PASS: custom period selector and selection");
+                var picker=new PeriodWindow(march,range);
+                picker.Measure(new Size(490,400));picker.Arrange(new Rect(0,0,490,400));picker.UpdateLayout();
+                if(!picker.Apply.IsEnabled || picker.Period!=range || !picker.Preview.Text.Contains(range.Previous.Label))
+                    throw new Exception("date selection preview");
+                picker.Until.SelectedDate=march.AddDays(-2).ToDateTime(TimeOnly.MinValue);
+                if(picker.Apply.IsEnabled)throw new Exception("reversed dates accepted");
+                picker.From.SelectedDate=picker.Until.SelectedDate;
+                if(!picker.Apply.IsEnabled || picker.Period.Days!=1)throw new Exception("same date");
+                picker.From.SelectedDate=null;
+                if(picker.Apply.IsEnabled)throw new Exception("missing date");
+                Console.WriteLine("PASS: date picker, comparison preview, reversed, missing and single dates");
+                w.ShowTaskbarBudget(new(day,day,85,100,99));
+                if(w.TaskbarItemInfo.ProgressState!=System.Windows.Shell.TaskbarItemProgressState.Paused ||
+                   w.TaskbarItemInfo.ProgressValue!=0.85)throw new Exception("taskbar warning");
+                w.ShowTaskbarBudget(new(day,day,150,100,160));
+                if(w.TaskbarItemInfo.ProgressValue!=1 || w.TaskbarItemInfo.ProgressState!=System.Windows.Shell.TaskbarItemProgressState.Error)
+                    throw new Exception("taskbar exhausted");
+                w.ShowTaskbarBudget(new(day,day,150,0,160));
+                if(w.TaskbarItemInfo.ProgressState!=System.Windows.Shell.TaskbarItemProgressState.None)throw new Exception("taskbar disabled");
+                Console.WriteLine("PASS: taskbar budget warning, exhausted and disabled");
                 var history=new[]{first,first with{Day=day.AddDays(-1),Received=40}};
                 var report=new ReportWindow(TrafficAnalysis.Create(history,new(day,day)),
                     TrafficStore.GroupApps([first]),new Budget(day,day.AddDays(9),100,150,200),day);
@@ -179,7 +217,8 @@ internal static class Program
                 if(report.Routes.Items.Count!=0) throw new Exception("new route filter");
                 report.NewOnly.IsChecked=false;
                 report.Search.Text="ZZZ";
-                if(report.Routes.Items.Count!=0 || report.Reduction.IsEnabled) throw new Exception("report filter");
+                if(report.Routes.Items.Count!=0 || !report.Reduction.IsEnabled || !report.Prediction.Text.Contains("Здесь появится"))
+                    throw new Exception("report filter");
                 report.Search.Text="fi";
                 if(report.Routes.Items.Count!=1) throw new Exception("country search");
                 Console.WriteLine("PASS: analysis UI, forecast, route and country filters");
@@ -228,7 +267,120 @@ internal static class Program
                 hub.MapPeriod.SelectedIndex=0;
                 if(hub.Places.Children.Count!=2)throw new Exception("map period");
                 for(int tab=2;tab<=5;tab++){hub.SelectTab(tab);hub.UpdateLayout();}
-                Console.WriteLine("PASS: offline map, country selection and six watch pages");
+                if(hub.Interval.SelectedIndex!=0 || hub.Interval.Items.Count!=5 || hub.SamplesGrid.Visibility!=Visibility.Collapsed)
+                    throw new Exception("network schedule opt-in");
+                Console.WriteLine("PASS: schedule disabled by default and empty network history hidden");
+                var now=DateTimeOffset.UtcNow;
+                Paths.Write(Path.Combine(paths.Root,"quality.json"),new LinkSample[]{
+                    new(now,true,5,32,200,126),new(now.AddMinutes(-15),true,0,null,200,158),
+                    new(now.AddMinutes(-30),true,0,null,null,null),new(now.AddMinutes(-45),false,0,null,null,null)
+                });
+                adapters.Quality.Start(paths,15);
+                var tempHosts=Path.Combine(root,"preview-hosts");
+                File.WriteAllText(tempHosts,"# preview");
+                var reviewDir=Path.Combine(root,"preview-browser");
+                Shield.SetupBrowser(reviewDir,true,true,root);
+                using var previewGuard=new Shield(reviewDir,new ShieldHosts(tempHosts),false,new TestProxy());
+                previewGuard.Load();
+                var demo=new TrafficRow[]{new(DateOnly.FromDateTime(DateTime.Today),"Browser","RU",TrafficZone.Russia,400000,20000000,1),new(DateOnly.FromDateTime(DateTime.Today),"Steam","DE",TrafficZone.Foreign,1000000,12000000,2)};
+                var chart=MonthlyPoster.Render(demo,DateOnly.FromDateTime(DateTime.Today),42);
+                var png=Path.Combine(root,"month.png");
+                MonthlyPoster.Save(png,chart);
+                if(new FileInfo(png).Length<1024 || chart.PixelWidth!=1920)throw new Exception("PNG report");
+                Console.WriteLine("PASS: 1920px monthly PNG report with map");
+                var center=new CenterWindow(demo,new Preferences(),paths,adapters,new NetworkLedger(paths),previewGuard,new GameSession(),0){Opacity=0,ShowInTaskbar=false,ShowActivated=false};
+                center.Show();
+                foreach(int page in new[]{0,1,2,4,5})
+                {
+                    center.Select(page);center.UpdateLayout();
+                    if(args.Contains("--preview"))SavePreview(center,"center-"+page+".png");
+                    if(page==0 && args.Contains("--dropdowns"))CheckDropdown(center.Month,1);
+                    if(page==2 && args.Contains("--dropdowns")){CheckDropdown(center.From,3);CheckDropdown(center.To,5);}
+                    if(page==1 && args.Contains("--dropdowns"))CheckDropdown(center.Period,1);
+                }
+                if(center.Poster.Child is not Image || center.Family.Children.Count!=4 || center.Install.IsEnabled)throw new Exception("center controls");
+                center.Close();
+                Console.WriteLine("PASS: Center navigation, report and unsigned update refusal");
+                var quality=new WatchWindow([],localTime,new Preferences{ProbeMinutes=15},paths,adapters,null,3,previewGuard);
+                quality.ShowActivated=false;
+                quality.ShowInTaskbar=false;
+                quality.Opacity=0;
+                quality.Show();
+                quality.Measure(new Size(1080,720));quality.Arrange(new Rect(0,0,1080,720));quality.UpdateLayout();
+                quality.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+                quality.UpdateLayout();
+                if(quality.SamplesGrid.Items.Count!=4 || quality.Interval.SelectedIndex!=2 ||
+                    !quality.SampleStats.Text.Contains("Без сети 1") || !quality.SampleStats.Text.Contains("доступной сети 1") ||
+                    !quality.Quality.Text.Contains("Узел ответил"))throw new Exception("network history display");
+                Console.WriteLine("PASS: schedule restored and host failures counted independently from offline checks");
+                if(args.Contains("--preview"))
+                {
+                    SavePreview(quality,"network-preview.png");
+                    SavePreview(new PeriodWindow(march,range),"dates-preview.png");
+                }
+                if(quality.SamplesGrid.Columns.Any(c=>c.ActualWidth<100))throw new Exception("network journal column widths");
+                Console.WriteLine("PASS: all network journal columns visible");
+                quality.SelectTab(6);
+                quality.UpdateLayout();
+                if(!quality.ShieldTab.IsEnabled || quality.ShieldAuto.IsChecked!=true ||
+                   !quality.ShieldTitle.Text.Contains("включён") || quality.ShieldToday.Text!="0" ||
+                   quality.ShieldToggle.ActualWidth<100) throw new Exception("shield default screen");
+                if(args.Contains("--preview"))SavePreview(quality,"shield-preview.png");
+                quality.SelectTab(3);
+                Console.WriteLine("PASS: shield tab after default install, zero counts and enabled protection");
+                if(args.Contains("--dropdowns"))
+                {
+                    void Present(Window window)
+                    {
+                        window.ShowInTaskbar=false;
+                        window.ShowActivated=false;
+                        window.Opacity=0;
+                        window.Show();
+                        window.UpdateLayout();
+                    }
+                    Present(report);
+                    CheckDropdown(report.Reduction,1);
+                    if(!report.Prediction.Text.Contains("150 Б"))throw new Exception("50 percent forecast");
+                    CheckDropdown(report.Reduction,2);
+                    if(!report.Prediction.Text.Contains("125 Б"))throw new Exception("75 percent forecast");
+                    CheckDropdown(report.Scope,2);
+                    CheckDropdown(report.Reduction,0);
+                    CheckDropdown(report.Scope,1);
+                    if(!report.Prediction.Text.Contains("175 Б"))throw new Exception("25 percent forecast");
+                    Palette.Use(1);
+                    CheckDropdown(report.Reduction,3);
+                    if(!report.Prediction.Text.Contains("100 Б"))throw new Exception("100 percent forecast");
+                    Palette.Use(2);
+                    CheckDropdown(report.Reduction,1);
+                    if(!report.Prediction.Text.Contains("150 Б"))throw new Exception("light theme forecast");
+                    Palette.Use(0);
+                    Console.WriteLine("PASS: four savings scenarios, empty scope, all three themes");
+                    report.Close();
+                    CheckDropdown(quality.Interval,3);
+                    quality.SelectTab(1);
+                    CheckDropdown(quality.MapPeriod,1);
+                    quality.SelectTab(4);
+                    CheckDropdown(quality.Profile,1);
+                    Present(live);
+                    CheckDropdown(live.Mode,0);
+                    live.Close();
+                    var options=new OptionsWindow(new Preferences(),null,paths);
+                    Present(options);
+                    CheckDropdown(options.Appearance,2);
+                    options.Close();
+                    var perApp=new OptionsWindow(new Preferences(),"example",paths);
+                    Present(perApp);
+                    CheckDropdown(perApp.Priority,1);
+                    perApp.Close();
+                    // Rehost the period control without starting ETW or the tray.
+                    ((Panel)w.PeriodBox.Parent).Children.Remove(w.PeriodBox);
+                    var shell=new Window{Resources=w.Resources,Width=360,Height=160,Content=w.PeriodBox};
+                    Present(shell);
+                    CheckDropdown(w.PeriodBox,1);
+                    shell.Close();
+                }
+                quality.Close();
+                Console.WriteLine("PASS: offline map, country selection and seven watch pages");
                 foreach(int theme in new[]{1,2,0})
                 {
                     Palette.Use(theme);
@@ -287,6 +439,124 @@ internal static class Program
         }
         catch(Exception e) {Console.Error.WriteLine(e);return 1;}
         finally {Directory.Delete(root,true);}
+    }
+
+    private static void CheckDropdown(ComboBox box,int index)
+    {
+        void Flush()
+        {
+            box.Dispatcher.Invoke(()=>{},System.Windows.Threading.DispatcherPriority.ApplicationIdle);
+            box.UpdateLayout();
+        }
+        box.BringIntoView();
+        Flush();
+        var tag=box.Name;
+        if(!box.IsEnabled || !box.IsVisible)throw new Exception(tag+" unavailable");
+        ToggleButton? Trigger(double x)
+        {
+            var element=box.InputHitTest(new Point(x,box.ActualHeight/2)) as DependencyObject;
+            while(element!=null && element!=box)
+            {
+                if(element is ToggleButton toggle)return toggle;
+                element=VisualTreeHelper.GetParent(element);
+            }
+            return null;
+        }
+        var button=Trigger(12)??throw new Exception(tag+" text not clickable");
+        if(button.ActualWidth<box.ActualWidth-1 || button.ActualHeight<box.ActualHeight-1)
+            throw new Exception(tag+" toggle does not cover field");
+        if(Trigger(box.ActualWidth-16)!=button)throw new Exception(tag+" arrow not clickable");
+        var popup=(Popup)box.Template.FindName("PART_Popup",box);
+        popup.Child.Opacity=0;
+        ((IToggleProvider)new ToggleButtonAutomationPeer(button)).Toggle();
+        Flush();
+        if(!box.IsDropDownOpen || !popup.IsOpen || popup.Child.RenderSize.Height<24)
+            throw new Exception($"{tag} did not open {box.IsDropDownOpen} {popup.IsOpen} {popup.Child.RenderSize}");
+        var option=(ComboBoxItem)box.ItemContainerGenerator.ContainerFromIndex(index);
+        if(option==null || !option.IsVisible || option.ActualHeight<12)throw new Exception(tag+" item hidden");
+        option.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Left)
+            {RoutedEvent=Mouse.MouseUpEvent,Source=option});
+        Flush();
+        if(box.SelectedIndex!=index || box.IsDropDownOpen || popup.IsOpen)
+            throw new Exception($"{tag} selection failed, value {box.SelectedIndex}, popup {popup.IsOpen}");
+        Console.WriteLine($"PASS: {tag} text and arrow hit targets, dropdown, selection and close");
+    }
+
+    private static void SavePreview(Window window,string name)
+    {
+        var content=(FrameworkElement)window.Content;
+        int width=(int)window.Width;
+        content.Measure(new Size(width,740));
+        int height=window.SizeToContent==SizeToContent.Height?(int)Math.Ceiling(content.DesiredSize.Height):720;
+        content.Arrange(new Rect(0,0,width,height));
+        content.UpdateLayout();
+        var visual=new System.Windows.Media.DrawingVisual();
+        using(var dc=visual.RenderOpen())
+        {
+            dc.DrawRectangle(window.Background,null,new Rect(0,0,width,height));
+            dc.DrawRectangle(new System.Windows.Media.VisualBrush(content),null,
+                new Rect(content.Margin.Left,content.Margin.Top,content.ActualWidth,content.ActualHeight));
+        }
+        var bitmap=new System.Windows.Media.Imaging.RenderTargetBitmap(width,height,96,96,System.Windows.Media.PixelFormats.Pbgra32);
+        bitmap.Render(visual);
+        var encoder=new System.Windows.Media.Imaging.PngBitmapEncoder();
+        encoder.Frames.Add(System.Windows.Media.Imaging.BitmapFrame.Create(bitmap));
+        Directory.CreateDirectory("artifacts");
+        using var output=File.Create(Path.Combine("artifacts",name));
+        encoder.Save(output);
+    }
+
+    private static void CheckLinks(Paths paths)
+    {
+        var file=Path.Combine(paths.Root,"quality.json");
+        int calls=0;
+        var reply=new LinkSample(DateTimeOffset.UtcNow,true,0,null,200,40);
+        var probe=new LinkMonitor(_=>{calls++;return Task.FromResult(reply);});
+        probe.Start(paths,0);
+        probe.Tick(true,DateTimeOffset.UtcNow);
+        if(calls!=0)throw new Exception("automatic probe without consent");
+        probe.Run().GetAwaiter().GetResult();
+        if(calls!=1 || File.Exists(file) || probe.Latest!=reply)throw new Exception("manual probe persistence");
+        probe.Schedule(1);
+        if(probe.Minutes!=0)throw new Exception("invalid interval");
+        Console.WriteLine("PASS: no unsolicited network checks or manual history by default");
+        probe.Schedule(5);
+        probe.Tick(false,probe.Due);
+        if(calls!=1)throw new Exception("paused probe");
+        probe.Tick(true,probe.Due);
+        probe.Tick(true,probe.Due.AddSeconds(-1));
+        if(calls!=2 || !File.Exists(file) || probe.Samples.Count!=1)throw new Exception("probe schedule");
+        var restored=new LinkMonitor();
+        restored.Start(paths,0);
+        if(restored.Samples.Single()!=reply)throw new Exception("history persistence");
+        restored.Tick(false,reply.At.AddDays(30));
+        if(restored.Samples.Count!=0 || Paths.Read<LinkSample[]>(file)?.Length!=0)throw new Exception("history expiry");
+        if(restored.Latest!=null)throw new Exception("expired result in summary");
+        Console.WriteLine("PASS: expired sample removed from summary and clipboard report");
+        Paths.Write(file,new LinkSample?[]{reply with{At=reply.At.AddHours(-3)},null,reply with{At=reply.At.AddDays(-31)},reply});
+        restored.Start(paths,0);
+        if(restored.Latest!=reply || restored.Samples.Count!=2 || Paths.Read<LinkSample[]>(file)?.Length!=2)
+            throw new Exception("invalid or unordered history");
+        Console.WriteLine("PASS: startup prunes expired and empty entries and restores newest result");
+        restored.Tick(false,reply.At.AddDays(30));
+        restored.Clear();
+        if(File.Exists(file))throw new Exception("history cleanup");
+        Console.WriteLine("PASS: pause, due time, deduplication, persistence, expiry and clear");
+        var waiting=new TaskCompletionSource<LinkSample>();
+        CancellationToken captured=default;
+        var blocked=new LinkMonitor(t=>{captured=t;return waiting.Task;});
+        blocked.Start(paths,15);
+        var operation=blocked.Run(true);
+        blocked.Tick(false,blocked.Due);
+        if(!captured.IsCancellationRequested)throw new Exception("automatic check not cancelled");
+        waiting.SetResult(reply);
+        operation.GetAwaiter().GetResult();
+        if(blocked.Busy || blocked.Latest!=null || File.Exists(file))throw new Exception("cancelled result stored");
+        Console.WriteLine("PASS: in-flight automatic check cancelled on pause without storing results");
+        var absent=reply with{Code=null,HttpsMs=null};
+        if(absent.State==reply.State || absent.State==(absent with{Online=false}).State ||
+           (absent with{Replies=4}).State==absent.State)throw new Exception("network failure classification");
+        Console.WriteLine("PASS: distinct offline, unreachable host, HTTPS failure and ICMP filtering");
     }
 
     private static void CheckProcessMenu(MainWindow owner)

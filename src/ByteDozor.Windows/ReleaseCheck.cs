@@ -69,7 +69,8 @@ public partial class MainWindow
         try
         {
             var version=await ReleaseCheck.Fetch(closing.Token);
-            if(version>ReleaseCheck.Current && !closing.IsCancellationRequested)
+            if(version>ReleaseCheck.Current && !closing.IsCancellationRequested && settings.Plus.AutoInstall && await SecureUpdate.Prepare(version,closing.Token))return;
+            if(version>ReleaseCheck.Current && !closing.IsCancellationRequested && !game.Quiet)
                 tray.ShowBalloonTip(8000,"Доступен БайтДозор "+version,"Откройте «Мой дозор» → «Система» → «Открыть выпуски на GitHub».",Forms.ToolTipIcon.Info);
         }
         catch(Exception){ /* Optional checks must not interrupt startup or collection. */ }

@@ -15,6 +15,7 @@ public partial class MainWindow
         {
             if (closing.IsCancellationRequested) return;
             addressChanged = true;
+            ledger?.Invalidate();
             RefreshConnection(debounce: true);
         });
     }
@@ -38,7 +39,7 @@ public partial class MainWindow
     {
         if (!ready || closing.IsCancellationRequested) return;
         IpPanel.Visibility = settings.ShowPublicIp && !settings.PrivateScreen ? Visibility.Visible : Visibility.Collapsed;
-        if (!settings.ShowPublicIp || settings.PrivateScreen || !IsVisible || WindowState == WindowState.Minimized)
+        if (!settings.ShowPublicIp || settings.PrivateScreen || (!settings.Plus.History && (!IsVisible || WindowState == WindowState.Minimized)))
         {
             ipRequest?.Cancel();
             if (!settings.ShowPublicIp || settings.PrivateScreen) { publicIp = null; ShowAddress("Внешний IP","Скрыт",""); }
@@ -59,6 +60,7 @@ public partial class MainWindow
             var result = await PublicIp.GetAsync(request.Token);
             if (request.IsCancellationRequested) return;
             publicIp = result;
+            _=FindProvider(result,request.Token);
             ShowAddress("Внешний IP  ·  " + result.CountryName, result.Address.ToString(),
                 result.Address + "\nНажмите, чтобы скопировать. При VPN или прокси может отображаться адрес выхода.");
         }

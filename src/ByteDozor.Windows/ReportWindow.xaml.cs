@@ -88,7 +88,9 @@ internal partial class ReportWindow : Window
         var plan=SavingsPlan.Estimate(budget,today,app?.Foreign??0,(Reduction.SelectedIndex+1)*25);
         Question.Text=row==null?"Выберите программу в таблице":$"Что, если сократить зарубежный трафик «{row.App}» на";
         Question.ToolTip=Question.Text;
-        Reduction.IsEnabled=app?.Foreign>0;
+        // Retain the chosen scenario when a filter temporarily leaves no matching data.
+        Reduction.ToolTip=app?.Foreign>0?"Доля сокращения будущего зарубежного трафика":
+            "Процент применится при выборе программы с зарубежным трафиком за текущий расчётный период.";
         Prediction.Text=row==null?"Здесь появится расчёт до конца текущего периода.":
             app?.Foreign>0?$"Прогноз на {budget.End:dd.MM}    {Format((long)Math.Min(budget.Forecast,9e18))}  →  {Format(plan.Forecast)}     ·     Экономия  {Format(plan.Savings)}":
             "У программы нет зарубежного трафика в текущем расчётном периоде.";

@@ -11,6 +11,8 @@ namespace ByteDozor.Windows;
 public partial class MainWindow
 {
     private readonly ConnectionHistory connections=new();
+    private Shield? shield;
+    private void Shield_Click(object sender,RoutedEventArgs e)=>ShowWatch(6);
     private bool opening;
     private void Watch_Click(object sender,RoutedEventArgs e)=>ShowWatch(0);
     private void Map_Click(object sender,RoutedEventArgs e)=>ShowWatch(1);
@@ -25,7 +27,7 @@ public partial class MainWindow
             var date=DateOnly.FromDateTime(now);
             var rows=await Task.Run(()=>paths.Store.Snapshot(date.AddDays(-34),date));
             if(closing.IsCancellationRequested || !IsVisible) return;
-            var dialog=new WatchWindow(rows,now,settings,paths,connections,settings.PrivateScreen?null:publicIp?.Country,tab){Owner=this};
+            var dialog=new WatchWindow(rows,now,settings,paths,connections,settings.PrivateScreen?null:publicIp?.Country,tab,shield){Owner=this};
             dialog.ShowDialog();
             if(dialog.ShowDay is {} day) OpenReport(new(day,day));
         }
@@ -36,7 +38,7 @@ public partial class MainWindow
     {
         settings.NightShown=today.ToString("yyyy-MM-dd");
         Paths.Write(paths.Settings,settings);
-        if(result.NightTotal==0) return;
+        if(game.Quiet || result.NightTotal==0) return;
         var app=result.Night.First();
         tray.ShowBalloonTip(9000,"Ночной дозор  ·  "+Format(result.NightTotal),
             $"С 23:00 до 07:00 больше всего у {app.App} — {Format(app.Total)}. Подробности в «Мой дозор».",Forms.ToolTipIcon.Info);
@@ -56,20 +58,23 @@ internal partial class WatchWindow : Window
     private bool ready,busy;
     internal DateOnly? ShowDay {get; private set;}
     private Brush ColorOf(string key)=>(Brush)FindResource(key);
-    internal WatchWindow(TrafficRow[] snapshot,DateTime now,Preferences settings,Paths files,ConnectionHistory network,string? country,int tab)
+    internal WatchWindow(TrafficRow[] snapshot,DateTime now,Preferences settings,Paths files,ConnectionHistory network,string? country,int tab,Shield? guard=null)
     {
         InitializeComponent();
         TitleBar.Attach(this);
         MaxHeight=SystemParameters.WorkArea.Height;
         MaxWidth=SystemParameters.WorkArea.Width;
         rows=snapshot; prefs=settings; paths=files; history=network;
+        InitializeShield(guard);
+        Interval.ItemsSource=LinkMonitor.Intervals.Select(m=>m==0?"Выключено":$"Каждые {m} мин").ToArray();
+        Interval.SelectedIndex=Array.IndexOf(LinkMonitor.Intervals,Monitor.Minutes);
         today=DateOnly.FromDateTime(now);
         home=country;
         Neighbors.IsEnabled=!prefs.PrivateScreen;
         RenderSummary(WatchSummary.Create(rows,now,prefs.StartDay,prefs.Limit,prefs.PricePerGb));
         ready=true;
         EnableStartup.IsEnabled=DisableStartup.IsEnabled=Paths.InProgramFiles && !paths.ServiceMode;
-        clock.Tick+=(_,_)=>RefreshNetwork();
+        clock.Tick+=(_,_)=>{if(ShieldPage.Visibility==Visibility.Visible)DrawShield();else RefreshNetwork();};
         Closing+=(_,e)=>e.Cancel=busy;
         Closed+=(_,_)=>{clock.Stop();stop.Cancel();};
         SelectTab(tab);
@@ -87,6 +92,7 @@ internal partial class WatchWindow : Window
         if(index==1) RenderMap();
         if(index==3) {RefreshNetwork();clock.Start();}
         if(index==4) LoadProfile();
+        if(index==6){DrawShield();clock.Start();}
     }
     private void RenderSummary(WatchSummary s)
     {

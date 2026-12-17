@@ -11,7 +11,7 @@ namespace ByteDozor.Windows;
 
 internal partial class WatchWindow
 {
-    private sealed record Land(string Code,string Name,double[] Point,string Outline)
+    internal sealed record Land(string Code,string Name,double[] Point,string Outline)
     {
         internal Point Center=>new(Point[0],Point[1]);
         internal Geometry Shape {get;}=Create(Outline);
@@ -22,7 +22,7 @@ internal partial class WatchWindow
             return geometry;
         }
     }
-    private static readonly Lazy<Land[]> atlas=new(()=>
+    internal static readonly Lazy<Land[]> atlas=new(()=>
     {
         using var stream=typeof(WatchWindow).Assembly.GetManifestResourceStream("ByteDozor.World")!;
         return JsonSerializer.Deserialize<Land[]>(stream)!;

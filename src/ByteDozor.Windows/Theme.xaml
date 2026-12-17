@@ -132,7 +132,7 @@
    <Setter.Value>
     <ControlTemplate TargetType="ComboBox">
      <Grid>
-      <Border x:Name="FieldBorder" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="7">
+      <Border x:Name="FieldBorder" IsHitTestVisible="False" Background="{DynamicResource Panel}" BorderBrush="{DynamicResource Outline}" BorderThickness="1" CornerRadius="7">
        <DockPanel Margin="10,0,11,0">
         <Path x:Name="Arrow" DockPanel.Dock="Right" VerticalAlignment="Center" Data="M0,0 L5,5 L10,0"
               Stroke="{DynamicResource Mint}" StrokeThickness="1.5" RenderTransformOrigin="0.5,0.5"/>
@@ -140,13 +140,16 @@
                           ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
        </DockPanel>
       </Border>
-      <ToggleButton Focusable="False" ClickMode="Press" Cursor="Hand"
+      <!-- Fluent aligns empty toggle buttons Left/Center. Cover the full field in every theme. -->
+      <ToggleButton Focusable="False" ClickMode="Press" Cursor="Hand" OverridesDefaultStyle="True"
+                    HorizontalAlignment="Stretch" VerticalAlignment="Stretch" Padding="0" Margin="0"
                     IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
        <ToggleButton.Template>
         <ControlTemplate TargetType="ToggleButton"><Border Background="Transparent"/></ControlTemplate>
        </ToggleButton.Template>
       </ToggleButton>
-      <Popup x:Name="PART_Popup" Placement="Bottom" VerticalOffset="4" AllowsTransparency="True"
+      <Popup x:Name="PART_Popup" Placement="Bottom" PlacementTarget="{Binding RelativeSource={RelativeSource TemplatedParent}}"
+             VerticalOffset="4" AllowsTransparency="True"
              IsOpen="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}}" Focusable="False">
        <Border x:Name="DropPanel" MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
                MaxHeight="{TemplateBinding MaxDropDownHeight}" CornerRadius="9" Background="{DynamicResource Panel}"

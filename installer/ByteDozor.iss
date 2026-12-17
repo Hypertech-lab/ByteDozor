@@ -1,4 +1,4 @@
-﻿#ifndef BuildVersion
+#ifndef BuildVersion
   #error BuildVersion is required
 #endif
 #ifndef Payload
@@ -47,7 +47,7 @@ Name: "russian"; MessagesFile: "compiler:Languages\Russian.isl"
 UninstallAppTitle=Удаление БайтДозора
 UninstallAppFullTitle=Удаление — %1
 UninstallAppRunningError=БайтДозор открыт. Нажмите правой кнопкой на значок совы рядом с часами и выберите «Выход». Затем нажмите «ОК».
-ConfirmUninstall=Удалить БайтДозор с этого компьютера?%n%nПрограмма и её ярлыки будут удалены. История и настройки сохранятся. Для отмены сетевых ограничений перед удалением снимите правила в настройках программы.
+ConfirmUninstall=Удалить БайтДозор с этого компьютера?%n%nПрограмма и её ярлыки будут удалены. Настройки локального фильтра Windows будут сняты. История и настройки сохранятся. Если остались старые правила hosts или брандмауэра, снимите их отдельно в программе перед удалением.
 UninstalledAll=БайтДозор удалён. История трафика и настройки сохранены.
 WizardUninstalling=Удаление БайтДозора
 SetupAppRunningError=БайтДозор уже запущен. Нажмите правой кнопкой на значок совы рядом с часами и выберите «Выход».%n%nЗатем нажмите «ОК», чтобы продолжить.
@@ -78,6 +78,9 @@ var
   Mode: TInstallMode;
   InstalledVersion: String;
   RemoveButton: TNewButton;
+  ShieldChoice: TNewCheckBox;
+  ShieldHelp: TNewStaticText;
+  ShieldFailed: Boolean;
   Removed: Boolean;
 
 function DisplayVersion(const Version: Int64): String;
@@ -177,6 +180,19 @@ end;
 
 procedure InitializeWizard;
 begin
+  ShieldChoice := TNewCheckBox.Create(WizardForm);
+  ShieldChoice.Parent := WizardForm.ReadyPage;
+  ShieldChoice.SetBounds(WizardForm.ReadyLabel.Left, WizardForm.ReadyLabel.Top + ScaleY(94),
+    WizardForm.ReadyLabel.Width, ScaleY(24));
+  ShieldChoice.Caption := 'Включить встроенный Щит для браузеров';
+  ShieldChoice.Checked := True;
+  ShieldHelp := TNewStaticText.Create(WizardForm);
+  ShieldHelp.Parent := WizardForm.ReadyPage;
+  ShieldHelp.AutoSize := False;
+  ShieldHelp.WordWrap := True;
+  ShieldHelp.SetBounds(ShieldChoice.Left + ScaleX(18), ShieldChoice.Top + ShieldChoice.Height + ScaleY(3),
+    ShieldChoice.Width - ScaleX(18), ScaleY(78));
+  ShieldHelp.Caption := 'Пока БайтДозор открыт, сценарий прокси Windows направляет рекламные запросы в локальный фильтр. Другие сайты открываются напрямую. Без изменений hosts и DNS. База обновляется с GitHub.';
   RemoveButton := TNewButton.Create(WizardForm);
   RemoveButton.Parent := WizardForm.CancelButton.Parent;
   RemoveButton.Caption := '&Удалить…';
@@ -190,6 +206,8 @@ begin
   if CurPageID = wpReady then
   begin
     DetectInstall;
+    ShieldChoice.Visible := (Mode <> imNewer) and ((Mode = imNew) or not FileExists(ExpandConstant('{app}\ShieldData\browser-v1.json')));
+    ShieldHelp.Visible := ShieldChoice.Visible;
     if Mode <> imNew then
     begin
       RemoveButton.SetBounds(ScaleX(12), WizardForm.CancelButton.Top,
@@ -252,7 +270,23 @@ begin
       WizardForm.FinishedHeadingLabel.Caption := 'БайтДозор обновлён до версии ' + TargetVersion
     else if Mode = imRepair then
       WizardForm.FinishedHeadingLabel.Caption := 'БайтДозор восстановлен';
+    if ShieldFailed then
+      WizardForm.FinishedLabel.Caption := 'БайтДозор установлен, но применить Щит не удалось. Откройте раздел «Щит» в программе.';
   end;
+end;
+
+procedure CurStepChanged(CurStep: TSetupStep);
+var
+  Args: String;
+  ExitCode: Integer;
+begin
+  if CurStep <> ssPostInstall then Exit;
+  if (Mode <> imNew) and FileExists(ExpandConstant('{app}\ShieldData\browser-v1.json')) then Exit;
+  if ShieldChoice.Checked then Args := '--setup-shield' else Args := '--skip-shield';
+  if Mode = imNew then Args := Args + ' new' else Args := Args + ' update';
+  ShieldFailed := not Exec(ExpandConstant('{app}\ByteDozor.exe'), Args, ExpandConstant('{app}'),
+    SW_HIDE, ewWaitUntilTerminated, ExitCode) or (ExitCode <> 0);
+  if ShieldFailed then Log('ByteDozor: shield setup failed, exit code ' + IntToStr(ExitCode));
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -267,10 +301,16 @@ end;
 
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
+  ShieldExit: Integer;
   Scheduler, Folder, Tasks, Job, Actions, Action: Variant;
   I: Integer;
   JobName: String;
 begin
+  if (CurUninstallStep = usUninstall) and FileExists(ExpandConstant('{app}\ByteDozor.exe')) then
+  begin
+    if not Exec(ExpandConstant('{app}\ByteDozor.exe'), '--remove-shield', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, ShieldExit) or (ShieldExit <> 0) then
+      RaiseException('Не удалось снять параметры Щита. Отключите Щит в программе и повторите удаление.');
+  end;
   if CurUninstallStep <> usPostUninstall then Exit;
   try
     Scheduler := CreateOleObject('Schedule.Service');

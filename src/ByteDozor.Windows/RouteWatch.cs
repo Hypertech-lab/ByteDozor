@@ -40,6 +40,7 @@ public partial class MainWindow
         if(changes.Length==0) return;
         var first=changes[0];
         var more=changes.Length>1?$"  ·  ещё {changes.Length-1}":"";
+        if(game.Quiet)return;
         tray.ShowBalloonTip(7000,"Новое зарубежное направление",
             $"{first.App} → {PublicIp.PlaceName(first.Country)}{more}. Откройте «Разбор» за сегодня.",Forms.ToolTipIcon.Info);
     }

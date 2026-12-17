@@ -188,7 +188,7 @@
     <TextBlock Text="Поиск" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
     <TextBox x:Name="SearchBox" Width="145" VerticalContentAlignment="Center" Padding="8" Margin="0,0,6,0"
              ToolTip="Поиск приложения" TextChanged="Filters_Changed"/>
-    <ComboBox x:Name="PeriodBox" Width="144" AutomationProperties.Name="Период статистики" Height="34" VerticalContentAlignment="Center" SelectedIndex="2" SelectionChanged="Filters_Changed">
+    <ComboBox x:Name="PeriodBox" Width="157" AutomationProperties.Name="Период статистики" Height="34" VerticalContentAlignment="Center" SelectedIndex="2" SelectionChanged="PeriodChanged">
      <ComboBoxItem Content="Сегодня"/>
      <ComboBoxItem Content="7 дней"/>
      <ComboBoxItem Content="Этот месяц"/>
@@ -197,6 +197,9 @@
      <ComboBoxItem Content="30 дней"/>
      <ComboBoxItem Content="Прошлый месяц"/>
      <ComboBoxItem Content="По лимиту"/>
+     <ComboBoxItem Content="Прошлая неделя"/>
+     <ComboBoxItem Content="Выбрать даты…"/>
+     <ComboBoxItem x:Name="CustomPeriod" Visibility="Collapsed"/>
     </ComboBox>
     <CheckBox x:Name="ForeignOnly" Content="С зарубежным трафиком" Foreground="{DynamicResource Primary}" Margin="12,0,0,0"
              VerticalAlignment="Center" Checked="Filters_Changed" Unchecked="Filters_Changed"/>
@@ -257,14 +260,24 @@
   </Grid>
 
     <Grid x:Name="Footnote" Grid.Row="5" Margin="0,12,0,0">
-     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+     <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
      <StackPanel>
       <TextBlock x:Name="GeoText" Foreground="{DynamicResource Secondary}"/>
       <TextBlock x:Name="HintText" FontSize="12" Foreground="{DynamicResource Secondary}" TextWrapping="Wrap"/>
      </StackPanel>
-     <StackPanel Grid.Column="1" HorizontalAlignment="Right">
+     <StackPanel Orientation="Horizontal" Grid.Column="1">
+     <Button Click="Center_Click" Content="Центр" Padding="13,5" Margin="8,0,0,0" ToolTip="Умный дозор, сети, защита, ресурсы и игры"/>
+     <Button x:Name="ShieldButton" Click="Shield_Click" IsEnabled="False" Padding="11,5" Margin="10,0,15,0" ToolTip="Блокировка рекламы и трекеров без расширений">
+      <StackPanel Orientation="Horizontal">
+       <Path Width="16" Height="19" Stretch="Uniform" StrokeThickness="1.6" Stroke="{DynamicResource Mint}" Data="M10,1 L18,4 V10 Q18,17 10,21 Q2,17 2,10 V4 Z M6,10 L9,13 L14,7"/>
+       <TextBlock Text="Щит" FontWeight="SemiBold" Margin="7,0" VerticalAlignment="Center"/>
+       <TextBlock x:Name="ShieldBrief" Text="Выключен" Foreground="{DynamicResource Secondary}" VerticalAlignment="Center"/>
+      </StackPanel>
+     </Button>
+     </StackPanel>
+     <StackPanel Grid.Column="2" HorizontalAlignment="Right">
       <TextBlock x:Name="CountText" Foreground="{DynamicResource Secondary}" HorizontalAlignment="Right"/>
-      <TextBlock Text="БайтДозор 0.4.0" Foreground="{DynamicResource Secondary}" HorizontalAlignment="Right"/>
+      <TextBlock x:Name="VersionLabel" Foreground="{DynamicResource Secondary}" HorizontalAlignment="Right"/>
      </StackPanel>
     </Grid>
   </Grid>

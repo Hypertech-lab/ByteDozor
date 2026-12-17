@@ -30,6 +30,7 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        VersionLabel.Text="БайтДозор "+ReleaseCheck.Current;
         TitleBar.Attach(this);
         Dashboard.SizeChanged+=(_,_)=>AdaptSpacing();
         MaxHeight = SystemParameters.WorkArea.Height;
@@ -75,6 +76,17 @@ public partial class MainWindow : Window
             await Task.Run(paths.LoadHistory);
             if(closing.IsCancellationRequested) return;
             settings=Paths.Read<Preferences>(paths.Settings)??new();
+            connections.Quality.Start(paths,settings.ProbeMinutes);
+            InitFeatures();
+            try
+            {
+                var guard=Shield.Desktop();
+                await Task.Run(guard.Load);
+                if(closing.IsCancellationRequested){guard.Dispose();return;}
+                shield=guard;
+                ShieldButton.IsEnabled=true;
+            }
+            catch(Exception ex){paths.Log("Щит",ex);ShieldBrief.Text="Недоступен";}
             Palette.Use(settings.Theme);
             trayIcon=LoadTrayIcon(Forms.SystemInformation.SmallIconSize.Width);
             tray.Icon=trayIcon;
@@ -82,6 +94,8 @@ public partial class MainWindow : Window
             tray.DoubleClick+=(_,_)=>Restore();
             var menu=new Forms.ContextMenuStrip();
             menu.Items.Add("Открыть БайтДозор",null,(_,_)=>Restore());
+            menu.Items.Add("Центр управления",null,(_,_)=>{Restore();OpenCenter();});
+            menu.Items.Add("Показать или скрыть виджет",null,(_,_)=>ToggleWidget());
             menu.Items.Add(paths.ServiceMode?"Закрыть окно":"Выход",null,(_,_)=>{exiting=true;Close();});
             tray.ContextMenuStrip=menu;
             tray.Visible=true;
@@ -111,10 +125,15 @@ public partial class MainWindow : Window
     private void OnClose(object? sender,CancelEventArgs e)
     {
         if(!exiting && settings.CloseToTray && tray.Visible && ready) {e.Cancel=true; Hide();return;}
+        if(DelayClosing(e))return;
+        widget?.Close();
+        try{ledger?.Save();}catch(Exception ex){paths.Log("Сети",ex);}
         live?.Close();
         timer.Stop();
         NetworkChange.NetworkAddressChanged-=NetworkChanged;
         closing.Cancel();
+        shield?.Dispose();
+        connections.Quality.Cancel();
         UpdateLogo();
         tray.Visible=false;
         tray.ContextMenuStrip?.Dispose();
@@ -127,7 +146,11 @@ public partial class MainWindow : Window
         try
         {
             if(File.Exists(paths.Pause)) File.Delete(paths.Pause);
-            else File.WriteAllText(paths.Pause,"paused");
+            else
+            {
+                File.WriteAllText(paths.Pause,"paused");
+                connections.Quality.Tick(false,DateTimeOffset.UtcNow);
+            }
             ToggleButton.Content=File.Exists(paths.Pause)?"Запустить":"Остановить";
             StatusText.Text="Изменение режима…";
         }
@@ -159,6 +182,16 @@ public partial class MainWindow : Window
             CountText.Text=$"Событий {state?.Events??0:N0}   ·   Ошибок {state?.Errors??0:N0}   ·   Потеряно {state?.Lost??0:N0}";
             live?.Sample(collecting ? state : null);
             connections.Read(collecting ? state : null);
+            connections.Quality.Tick(collecting && !File.Exists(paths.Pause),DateTimeOffset.UtcNow);
+            if(shield!=null)
+            {
+                shield.Tick(closing.Token,opening);
+                var daily=shield.Stats.Totals(DateOnly.FromDateTime(DateTime.Today)).Today;
+                ShieldBrief.Text=shield.Paused?"Пауза":shield.Active?$"Включён  ·  {daily.Total:N0} за день":shield.Warning!=""?"Проверить":"Выключен";
+                ShieldButton.ToolTip=shield.Warning!=""?shield.Warning:"Встроенный фильтр браузеров";
+                ShieldBrief.Foreground=shield.Active?Mint:(Brush)FindResource("Secondary");
+            }
+            PulseFeatures(collecting?state:null);
             tray.Text=settings.TraySpeed && collecting ? $"БайтДозор   ↓ {Format(state!.Down)}/с   ↑ {Format(state.Up)}/с":"БайтДозор";
             TransferText.Text=stale?"—":$"↓ {Format(state!.Down)}/с    ↑ {Format(state.Up)}/с";
             var now=DateTime.Now;
@@ -172,12 +205,13 @@ public partial class MainWindow : Window
                 ? seen : today.AddDays(-30);
             bool morning=settings.Morning && now.Hour>=7 && settings.NightShown!=today.ToString("yyyy-MM-dd");
             var cycle=Budget.PeriodStart(today,settings.StartDay);
-            var (start,until)=RangeFor(period,today,cycle);
+            var (start,until)=RangeFor(period,today,cycle,customDates);
+            bool hourly=start==until;
             var limits=settings.AppLimits.ToArray();
             bool draw=IsVisible && WindowState!=WindowState.Minimized;
             var result=await Task.Run(()=>
             {
-                var rows=draw?paths.Store.Snapshot(start,until,period is 0 or 4):Array.Empty<TrafficRow>();
+                var rows=draw?paths.Store.Snapshot(start,until,hourly):Array.Empty<TrafficRow>();
                 var usage=TrafficStore.GroupApps(rows);
                 var used=paths.Store.ForeignSince(cycle,today);
                 var apps=limits.Select(l=>(l.Key,l.Value,Used:paths.Store.ForeignSince(cycle,today,l.Key))).ToArray();
@@ -187,12 +221,15 @@ public partial class MainWindow : Window
             });
             if(closing.IsCancellationRequested || revision!=key.Item1) return;
             var budget=Budget.Calculate(now,settings.StartDay,result.used,settings.Limit);
+            currentBudget=budget;
+            ShowTaskbarBudget(budget);
             if(result.night!=null) MorningReport(today,result.night);
             if(result.observed!=null) NotifyRoutes(today,result.observed);
             Notify("*",budget);
             foreach(var entry in result.apps) Notify(entry.Key,Budget.Calculate(now,settings.StartDay,entry.Used,entry.Value));
             if(!draw) {last=null;return;}
             DrawBudget(budget);
+            OwlState(collecting?state:null);
             DrawTable(result.rows,result.usage);
             DrawChart(result.rows,period,until,start);
             last=key; lastMinute=now.Minute;
@@ -213,6 +250,7 @@ public partial class MainWindow : Window
         settings.Alerts[id]=code;
         Paths.Write(paths.Settings,settings);
         var name=id=="*"?"Зарубежный трафик":Path.GetFileName(id);
+        if(game.Quiet)return;
         tray.ShowBalloonTip(7000,$"{name} · {budget.Threshold}% лимита",$"Израсходовано {Format(budget.Used)} из {Format(budget.Limit)}",Forms.ToolTipIcon.Warning);
     }
     private ImageSource? IconFor(string path)

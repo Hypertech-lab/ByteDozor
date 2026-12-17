@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Shell;
 using ByteDozor.Core;
 using static ByteDozor.Windows.BytesConverter;
 
@@ -10,6 +11,18 @@ public partial class MainWindow
 {
     private Brush Amber=>(Brush)FindResource("Amber");
     private Brush Mint=>(Brush)FindResource("Mint");
+    internal void ShowTaskbarBudget(Budget budget)
+    {
+        TaskbarItemInfo??=new TaskbarItemInfo();
+        TaskbarItemInfo.ProgressValue=Math.Clamp(budget.Percent/100d,0,1);
+        TaskbarItemInfo.ProgressState=WatchSummary.Status(budget) switch
+        {
+            Signal.Idle=>TaskbarItemProgressState.None,
+            Signal.Warning=>TaskbarItemProgressState.Paused,
+            Signal.Critical=>TaskbarItemProgressState.Error,
+            _=>TaskbarItemProgressState.Normal
+        };
+    }
     private void DrawBudget(Budget b)
     {
         var until=WatchSummary.Until(b,DateTime.Now);
@@ -35,7 +48,7 @@ public partial class MainWindow
     private void DrawChart(TrafficRow[] rows,int period,DateOnly today,DateOnly? since)
     {
         var foreign=rows.Where(r=>r.Zone==TrafficZone.Foreign).ToArray();
-        bool hours=period is 0 or 4;
+        bool hours=since==today;
         var first=since??rows.Select(r=>r.Day).DefaultIfEmpty(today).Min();
         displayed=new(first,today);
         ReportButton.IsEnabled=true;
@@ -50,7 +63,7 @@ public partial class MainWindow
         Bars.Children.Clear();
         var max=Math.Max(values.Max(),1);
         ChartTitle.Text=hours?"Зарубежный по часам":step==1?"Зарубежный по дням":$"Зарубежный за интервалы по {step} дн.";
-        ChartStart.Text=hours?"00:00":first.ToString("dd.MM.yyyy");
+        ChartStart.Text=hours?$"{today:dd.MM.yyyy}    00:00":first.ToString("dd.MM.yyyy");
         ChartEnd.Text=hours?"23:59":today.ToString("dd.MM.yyyy");
         if(hours && foreign.Any(r=>r.Hour<0)) ChartStart.Text+="   ·   История без времени не показана";
         if(values.All(n=>n==0)) {Bars.Children.Add(new TextBlock{Text="Нет данных за выбранный период",HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center,Foreground=(Brush)FindResource("Secondary")});return;}
@@ -74,14 +87,52 @@ public partial class MainWindow
     }
     private TimeSlice? displayed;
     private bool loadingReport;
-    internal static (DateOnly? Start,DateOnly End) RangeFor(int period,DateOnly today,DateOnly cycle)
+    private TimeSlice? customDates;
+    private int previousPeriod=2;
+    private bool pickingDates;
+    private void PeriodChanged(object sender,SelectionChangedEventArgs e)
+    {
+        if(pickingDates || sender is not ComboBox box || box.SelectedIndex<0)return;
+        if(box.SelectedIndex==9)
+        {
+            pickingDates=true;
+            box.SelectedIndex=previousPeriod;
+            box.IsDropDownOpen=false;
+            Dispatcher.InvokeAsync(()=>
+            {
+                try
+                {
+                    if(!IsVisible || closing.IsCancellationRequested)return;
+                    var today=DateOnly.FromDateTime(DateTime.Today);
+                    var picker=new PeriodWindow(today,customDates??new(today.AddDays(-6),today)){Owner=this};
+                    if(picker.ShowDialog()!=true)return;
+                    var dates=picker.Period;
+                    customDates=dates;
+                    CustomPeriod.Content=dates.From==dates.To ? dates.Label :
+                        dates.From.Year==dates.To.Year ? $"{dates.From:dd.MM} – {dates.To:dd.MM.yy}" : $"{dates.From:dd.MM.yy} – {dates.To:dd.MM.yy}";
+                    CustomPeriod.ToolTip=dates.Label;
+                    CustomPeriod.Visibility=Visibility.Visible;
+                    previousPeriod=box.SelectedIndex=10;
+                    Filters_Changed(sender,e);
+                }
+                finally{pickingDates=false;}
+            });
+            return;
+        }
+        previousPeriod=box.SelectedIndex;
+        Filters_Changed(sender,e);
+    }
+    internal static (DateOnly? Start,DateOnly End) RangeFor(int period,DateOnly today,DateOnly cycle,TimeSlice? custom=null)
     {
         var month=new DateOnly(today.Year,today.Month,1);
+        var monday=today.AddDays(-(((int)today.DayOfWeek+6)%7));
         return period switch
         {
             0=>(today,today),1=>(today.AddDays(-6),today),2=>(month,today),
             4=>(today.AddDays(-1),today.AddDays(-1)),5=>(today.AddDays(-29),today),
-            6=>(month.AddMonths(-1),month.AddDays(-1)),7=>(cycle,today),_=>(null,today)
+            6=>(month.AddMonths(-1),month.AddDays(-1)),7=>(cycle,today),
+            8=>(monday.AddDays(-7),monday.AddDays(-1)),
+            10 when custom is {} dates=>(dates.From,dates.To),_=>(null,today)
         };
     }
     private void Report_Click(object sender,RoutedEventArgs e)

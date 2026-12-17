@@ -9,7 +9,9 @@ internal sealed class Preferences
     public Dictionary<int,string[]> Profiles { get; set; } = new();
     public decimal PricePerGb { get; set; }
     public int Theme { get; set; }
+    public PlusSettings Plus {get;set;}=new();
     public bool CheckUpdates { get; set; }
+    public int ProbeMinutes { get; set; }
     public bool Morning { get; set; }
     public bool PrivateScreen { get; set; }
     public bool TraySpeed { get; set; }
