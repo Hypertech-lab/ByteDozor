@@ -9,6 +9,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from guides import GUIDES
+from footer import render_footer
 from notices import render_notices
 from pack_extension import package
 
@@ -96,7 +97,7 @@ seo = metadata('', title, description, 'dashboard', [
      'operatingSystem': 'Windows 10, Windows 11 (x64)', 'screenshot': base + 'dashboard.png',
      'downloadUrl': base + release + setup.name, 'author': {'@type': 'Organization', 'name': 'Hypertech-lab'}}
 ])
-for key, value in dict(version=version, setup=release + setup.name,
+for key, value in dict(version=version, setup=release + setup.name, footer=render_footer(''),
                        extension=shield_zip.relative_to(out).as_posix(), shield_version=shield_version,
                        size=f'{setup.stat().st_size / 1e6:.1f}'.replace('.', ','), seo=seo, guides=links()).items():
     home = home.replace('{{' + key + '}}', value)
@@ -140,7 +141,7 @@ for slug, heading, desc, shot, alt, sections in GUIDES:
   </div>
   <section class="block"><h2>Другие руководства</h2>{links(slug, '../')}</section>
 </main>
-<footer class="wrap"><span>© БайтДозор</span><a href="../licenses/">Компоненты и лицензии</a><a href="../">На главную</a></footer>
+{render_footer(path)}
 </body></html>''')
 
 path = 'licenses/'
@@ -169,7 +170,7 @@ write(path + 'index.html', f'''<!doctype html>
     {render_notices(notice)}
   </div>
 </main>
-<footer class="wrap"><span>© БайтДозор</span><a href="#top">Наверх ↑</a></footer>
+{render_footer(path)}
 </body></html>''')
 
 write('robots.txt', f'User-agent: *\nAllow: /\nDisallow: /feeds/\nDisallow: /releases/\n\nSitemap: {base}sitemap.xml')

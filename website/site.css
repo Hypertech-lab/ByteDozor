@@ -60,6 +60,17 @@ details+details{margin-top:22px;padding-top:22px;border-top:1px solid var(--line
 .links a:hover{text-decoration:underline}
 footer{border-top:1px solid var(--line);padding:26px 0 40px;gap:18px;font-size:14px;flex-wrap:wrap}
 footer span{margin-right:auto}
+.project-links,.github,.support{display:flex;align-items:center}
+.project-links{gap:12px}
+.github,.support{justify-content:center;min-height:40px;border-radius:10px}
+.github{width:40px;color:var(--ink)}
+.github:hover,.github:focus-visible{color:var(--mint);background:#10283c}
+.support{gap:8px;padding:0 13px;color:var(--mint);border:1px solid #235257;font-weight:600}
+.support:hover,.support:focus-visible{background:#103335;border-color:var(--mint)}
+@media(max-width:780px){
+  footer{gap:12px 18px}
+  footer:has(.support) .project-links{order:1;width:100%}
+}
 @media(max-width:930px){
   .hero,.split,.cards{grid-template-columns:1fr}
   .intro{padding-right:0}
@@ -79,7 +90,9 @@ footer span{margin-right:auto}
   button{font-size:13px;padding:6px 10px}
   .download{font-size:16px;padding:14px 18px}
   article{padding:24px}
-  footer span{width:100%}
+  footer{font-size:13px;gap:10px 14px}
+  footer span{flex:1 0 calc(100% - 60px)}
+  footer:has(.support) .project-links{order:0}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 .guides{display:grid;grid-template-columns:1fr 1fr;gap:0 52px;margin-top:24px}

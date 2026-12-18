@@ -6,6 +6,7 @@ from html.parser import HTMLParser
 from hashlib import sha256
 from zipfile import ZipFile
 from pack_extension import FILES
+from footer import SUPPORT_URL
 from pathlib import Path
 from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree as ET
@@ -44,7 +45,17 @@ for url in pages:
     assert html.count("ym(115161191, 'init'") == 1 and 'webvisor:true' in html
     assert html.count(pixel) == 1 and pixel in re.search('<noscript>(.*?)</noscript>', html, re.S)[1]
     footer = re.search('<footer.*?</footer>', html, re.S)[0]
-    assert '© БайтДозор' in footer and 'Hypertech-lab' not in footer
+    assert '© БайтДозор' in footer and 'Hypertech-lab' not in re.sub('<[^>]+>', '', footer)
+    footer_scan = Scan()
+    footer_scan.feed(footer)
+    anchors = [attrs for t, attrs in footer_scan.tags if t == 'a']
+    github, = [a for a in anchors if a.get('class') == 'github']
+    assert github['href'] == 'https://github.com/Hypertech-lab/ByteDozor'
+    assert 'GitHub' in github['aria-label'] and '<svg' in footer
+    assert [a['href'] for a in anchors if a.get('class') == 'support'] == ([SUPPORT_URL] if SUPPORT_URL else [])
+    for a in anchors:
+        if a.get('class') in ('github', 'support'):
+            assert a['target'] == '_blank' and 'noopener' in a['rel'].split()
     assert 'ByteDozor-Rollback-' not in html and 'Вернуться к версии' not in html
     if url == site + 'licenses/':
         assert 'Компоненты и лицензии' in html and 'Permission is hereby granted' in html
@@ -79,6 +90,8 @@ for url in pages:
         for field in ('href', 'src'):
             if field in attrs:
                 link = urljoin(url, attrs[field])
+                if tag_name == 'a' and field == 'href' and link in (github['href'], SUPPORT_URL):
+                    continue
                 if tag_name == 'img' and field == 'src' and link == pixel:
                     continue
                 if url == site + 'licenses/' and tag_name == 'a':
