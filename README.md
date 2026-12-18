@@ -1,4 +1,6 @@
-![БайтДозор](docs/ByteDozor.gif)
+[![БайтДозор — перейти на официальный сайт](docs/ByteDozor.gif)](https://bytedozor.ru/)
+
+**[bytedozor.ru](https://bytedozor.ru/)** · [Возможности](https://bytedozor.ru/#features) · [Как пользоваться](https://bytedozor.ru/#guides) · [Ответы на вопросы](https://bytedozor.ru/#answers)
 
 **БайтДозор** показывает, куда уходит интернет. Нажмите на всплеск на графике, чтобы найти программу и страну, а затем проверьте, как изменится расход до конца месяца.
 

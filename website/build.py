@@ -48,6 +48,7 @@ for binary in [setup, rollback]:
         shutil.copyfile(item, out / release / item.name)
 for asset in ['site.js', 'site.css']:
     shutil.copyfile(here / asset, out / asset)
+stylesheet = 'site.css?v=' + hashlib.sha256((out / 'site.css').read_bytes()).hexdigest()[:12]
 shutil.copyfile(repo / 'src/ByteDozor.Windows/Assets/Owl.png', out / 'owl.png')
 for shot in ('dashboard', 'map', 'live', 'shield', 'speed'):
     shutil.copyfile(repo / 'docs' / version / (shot + '.png'), out / (shot + '.png'))
@@ -97,7 +98,7 @@ seo = metadata('', title, description, 'dashboard', [
      'operatingSystem': 'Windows 10, Windows 11 (x64)', 'screenshot': base + 'dashboard.png',
      'downloadUrl': base + release + setup.name, 'author': {'@type': 'Organization', 'name': 'Hypertech-lab'}}
 ])
-for key, value in dict(version=version, setup=release + setup.name, footer=render_footer(''),
+for key, value in dict(version=version, setup=release + setup.name, footer=render_footer(''), stylesheet=stylesheet,
                        extension=shield_zip.relative_to(out).as_posix(), shield_version=shield_version,
                        size=f'{setup.stat().st_size / 1e6:.1f}'.replace('.', ','), seo=seo, guides=links()).items():
     home = home.replace('{{' + key + '}}', value)
@@ -125,7 +126,7 @@ for slug, heading, desc, shot, alt, sections in GUIDES:
   <meta name="description" content="{escape(desc)}">
   {metadata(path, title, desc, shot, graph)}
   <link rel="icon" href="../owl.png">
-  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../{stylesheet}">
   <script src="../site.js" defer></script>
 </head><body>
 <header class="wrap"><a class="brand" href="../"><img src="../owl.png" alt="" width="44" height="44"><span><b>Байт</b>Дозор</span></a>
@@ -158,7 +159,7 @@ write(path + 'index.html', f'''<!doctype html>
   <meta name="description" content="{desc}">
   {metadata(path, title, desc, 'dashboard', graph)}
   <link rel="icon" href="../owl.png">
-  <link rel="stylesheet" href="../site.css">
+  <link rel="stylesheet" href="../{stylesheet}">
 </head><body id="top">
 <header class="wrap"><a class="brand" href="../"><img src="../owl.png" alt="" width="44" height="44"><span><b>Байт</b>Дозор</span></a>
 <a class="version" href="../#release">Скачать <span>↓</span></a></header>

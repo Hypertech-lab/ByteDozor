@@ -1,5 +1,7 @@
 # БайтДозор · Подробное руководство
 
+[Официальный сайт БайтДозора](https://bytedozor.ru/) · [Ответы на частые вопросы](https://bytedozor.ru/#answers)
+
 [Скачать установщик 0.24.0 для Windows x64](https://github.com/Hypertech-lab/ByteDozor/releases/download/v0.24.0/ByteDozor-Setup-0.24.0.exe) · [Выпуск и контрольные суммы](https://github.com/Hypertech-lab/ByteDozor/releases/tag/v0.24.0)
 
 Все снимки сделаны в БайтДозоре 0.24.0 на демонстрационных данных.

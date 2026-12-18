@@ -13,6 +13,7 @@ from xml.etree import ElementTree as ET
 
 root = Path(sys.argv[1])
 site = 'https://bytedozor.ru/'
+stylesheet = site + 'site.css?v=' + sha256((root / 'site.css').read_bytes()).hexdigest()[:12]
 pixel = 'https://mc.yandex.ru/watch/115161191'
 pages = [loc.text for loc in ET.parse(root / 'sitemap.xml').findall('.//{*}loc')]
 assert len(pages) == len(set(pages)) >= 6 and site + 'licenses/' in pages
@@ -40,6 +41,8 @@ for url in pages:
     html = (root / url[len(site):] / 'index.html').read_text(encoding='utf-8')
     page = Scan()
     page.feed(html)
+    assert [urljoin(url, attrs['href']) for tag, attrs in page.tags
+            if tag == 'link' and attrs.get('rel') == 'stylesheet'] == [stylesheet], url
     assert html.count('<h1>') == 1
     assert html.count('https://mc.yandex.ru/metrika/tag.js?id=115161191') == 1
     assert html.count("ym(115161191, 'init'") == 1 and 'webvisor:true' in html
